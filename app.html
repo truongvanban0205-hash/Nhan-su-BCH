@@ -9013,18 +9013,18 @@ function hsBangHtml(c){
   var ngay=String(c.dk).split('-'), ngayTxt=ngay[2]+'/'+ngay[1]+'/'+ngay[0];
   var chenhMau=chenh==null?'#5b21b6':(chenh>0?'#b45309':(chenh<0?'#be123c':'#047857'));
   // --- 3 thẻ (gọn, vừa ô 1/3 báo cáo) ---
-  var the1='<div style="grid-column:1/-1;background:'+st1.nen+';border:1.5px solid '+st1.vien+';border-radius:8px;padding:5px 8px;min-width:0">'
-    +'<div style="font-size:8.5px;color:'+st1.mau+'">Hệ số LXLM / máy hoạt động · TB 3 ca</div>'
-    +'<div style="display:flex;align-items:baseline;gap:5px;white-space:nowrap"><span style="font-size:24px;font-weight:900;color:#111827;line-height:1.15">'+hsFx2(tb)+'</span><span style="font-size:9px;color:#5d6478">ng/máy</span></div>'
-    +'<div style="font-size:8.5px;font-weight:700;color:'+st1.mau+'">'+(st1.k==='du'?'Đủ':st1.txt)+' · '+qua+'</div></div>';
-  var the2='<div style="background:#f8fafc;border:1.5px solid #94a3b8;border-radius:8px;padding:5px 8px;min-width:0">'
-    +'<div style="font-size:8.5px;color:#475569">Tổng nhân sự</div>'
-    +'<div style="font-size:21px;font-weight:900;color:#111827;line-height:1.15">'+tong+'</div>'
-    +'<div style="font-size:8px;font-weight:700;color:#0f766e;line-height:1.3">Đi làm '+dl+' · Nghỉ '+nghi+' ('+(tong?Math.round(nghi*100/tong):0)+'%)</div></div>';
-  var the3='<div style="background:#f3f0ff;border:1.5px solid #a78bfa;border-radius:8px;padding:5px 8px;min-width:0">'
-    +'<div style="font-size:8.5px;color:#5b21b6">Nhân sự theo hệ số '+(he?hsSo(he):'')+'</div>'
-    +'<div style="font-size:21px;font-weight:900;color:#4c1d95;line-height:1.15">'+(he?cap:'–')+'</div>'
+  var the1='<div style="background:'+st1.nen+';border:1.5px solid '+st1.vien+';border-radius:8px;padding:4px 6px;min-width:0">'
+    +'<div style="font-size:8px;color:'+st1.mau+';line-height:1.25;min-height:10px">Hệ số LXLM/máy · TB 3 ca</div>'
+    +'<div style="white-space:nowrap;line-height:1.1"><span style="font-size:20px;font-weight:900;color:#111827">'+hsFx2(tb)+'</span> <span style="font-size:8px;color:#5d6478">ng/máy</span></div>'
+    +'<div style="font-size:8px;font-weight:700;color:'+st1.mau+';line-height:1.3">'+(st1.k==='du'?'Đủ':st1.txt)+'<br>'+qua+'</div></div>';
+  var the3='<div style="background:#f3f0ff;border:1.5px solid #a78bfa;border-radius:8px;padding:4px 6px;min-width:0">'
+    +'<div style="font-size:8px;color:#5b21b6;line-height:1.25;min-height:10px">Nhân sự theo hệ số '+(he?hsSo(he):'')+'</div>'
+    +'<div style="font-size:20px;font-weight:900;color:#4c1d95;line-height:1.1">'+(he?cap:'–')+'</div>'
     +'<div style="font-size:8px;font-weight:700;color:'+chenhMau+';line-height:1.3">'+(he?('Chênh lệch '+sg(chenh)+' ('+sg(chenhPt)+'%)'):'chưa nhập hệ số người/máy')+'</div></div>';
+  var the2='<div style="background:#f8fafc;border:1.5px solid #94a3b8;border-radius:8px;padding:4px 6px;min-width:0">'
+    +'<div style="font-size:8px;color:#475569;line-height:1.25;min-height:10px">Tổng nhân sự</div>'
+    +'<div style="font-size:20px;font-weight:900;color:#111827;line-height:1.1">'+tong+'</div>'
+    +'<div style="font-size:8px;font-weight:700;color:#0f766e;line-height:1.3">Đi làm '+dl+'<br>Nghỉ '+nghi+' ('+(tong?Math.round(nghi*100/tong):0)+'%)</div></div>';
   var congThuc=he
     ?('Nhân sự theo hệ số '+hsSo(he)+' = ('+hsSo(mTB)+' máy hoạt động + '+hh+' máy hỏng) × '+hsSo(he)+' · không tính '+lk+' máy lưu kho')
     :'Chưa nhập hệ số người / máy: Định biên MMTB → Số ca máy chạy.';
@@ -9065,7 +9065,7 @@ function hsBangHtml(c){
     +'<div style="font-size:8px;color:#6b7488">'+ngayTxt+' · LXLM / SL.MMTB · người đi làm / máy hoạt động</div></div></div>';
   return '<div style="background:#fff;border-radius:10px;padding:8px 10px;box-shadow:0 2px 10px rgba(0,0,0,0.08);min-width:0">'
     +dau
-    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+the1+the2+the3+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px">'+the1+the3+the2+'</div>'
     +'<div style="font-size:8px;color:#7b8499;margin:5px 0 6px;line-height:1.35">'+congThuc+'<br>'+quyDoi+'</div>'
     +bang+chuGiai+thieu+'</div>';
 }
