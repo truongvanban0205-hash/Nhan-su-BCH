@@ -713,7 +713,7 @@ td.s1{left:62px;min-width:44px;font-weight:600;background:#fff;font-size:11px;}
   </div>
   <div class="dbm-card" id="hs-card">
     <h2>🕒 Số ca máy chạy (hệ số theo ca)</h2>
-    <p class="dbm-sub">Mỗi loại máy thi công nhập mức chạy ở <b>Ca 1 / Ca 2 / Ca 3</b> (từ 0 đến 1; VD máy chạy ca 1 và nửa ca 2 → <b>1 | 0,5 | 0</b>). Cột = <b>mốc ngày bắt đầu áp dụng</b>; ngày báo cáo dùng mốc gần nhất không vượt quá ngày đó. Ô để trống = giữ như mốc trước; máy chưa nhập được tính chạy đủ 3 ca. Số liệu dùng cho ô <b>LXLM / SL.MMTB</b> trong báo cáo.</p>
+    <p class="dbm-sub">Mỗi loại máy thi công nhập mức chạy ở <b>Ca 1 / Ca 2 / Ca 3</b> (từ 0 đến 1; VD máy chạy ca 1 và nửa ca 2 → <b>1 | 0,5 | 0</b>). Cột = <b>mốc ngày bắt đầu áp dụng</b>; ngày báo cáo dùng mốc gần nhất không vượt quá ngày đó. Ô để trống = giữ như mốc trước; máy chưa nhập được tính chạy đủ 3 ca. Dòng cuối <b>Hệ số người / máy</b> (số người cho 1 máy chạy đủ 3 ca, VD 3,4) cũng theo mốc ngày. Số liệu dùng cho bảng <b>Dữ liệu nhân sự LXLM và MMTB</b> trong ảnh báo cáo.</p>
     <div class="dbm-tool">
       <button class="btn btn-sm btn-or" onclick="hsThemMoc()">+ Thêm mốc ngày</button>
       <button class="btn btn-sm btn-gr" onclick="hsLuu()">💾 Lưu số ca</button>
@@ -2684,6 +2684,7 @@ async function exportFullReport(){
       +'</div>';
   });
   ttHtml+='</div></div>';
+  var ttMoi=null; try{ if(typeof hsBangHtml==='function'){ var hsNM=await hsLayNguoiMay(); ttMoi=hsBangHtml({dk:tk, today:tt7[6], yest:tt7[5], mTotal:mTotal, nm:hsNM}); } }catch(e){ ttMoi=null; }
   function veSpark(cv,vals,mau){
     if(!cv) return; var g=cv.getContext('2d'), W=cv.width, Hh=cv.height, co=vals.filter(function(v){return v!=null;}); if(co.length<1) return;
     var mn=Math.min.apply(null,co), mx=Math.max.apply(null,co); if(mx===mn){mx+=1; mn-=1;}
@@ -2755,8 +2756,9 @@ async function exportFullReport(){
   var cuoiO=[];
   if(hhX && hhX.tom) cuoiO.push('<div style="background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.08);overflow:hidden;min-width:0">'+'<div class="hh-dau" style="display:block;width:auto;padding:8px">'+hhX.tom+'</div></div>');
   if(hhX && hhX.bd) cuoiO.push('<div class="hh-dau" style="display:block;width:auto;padding:0;min-width:0">'+hhX.bd.replace('class="hh-bd"','class="hh-bd" style="height:100%;box-sizing:border-box;box-shadow:0 2px 10px rgba(0,0,0,0.08);border-radius:10px"')+'</div>');
-  cuoiO.push(ttHtml);
+  if(!ttMoi) cuoiO.push(ttHtml);
   var cuoiHtml='<div style="display:grid;grid-template-columns:repeat('+cuoiO.length+',minmax(0,1fr));gap:12px;align-items:stretch">'+cuoiO.join('')+'</div>';
+  if(ttMoi) cuoiHtml+='<div style="margin-top:12px">'+ttMoi+'</div>';
   // Bố cục khung nhân sự theo số dự án (tính cả dự án hỗ trợ): ≥5 giữ cột phải; <5 đưa 3 khối xuống hàng ngang
   var nsGon=nsProjs.length<5;
   var oTrang='background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,0.08);min-width:0;';
@@ -8931,12 +8933,13 @@ async function hhChoXuat(ngay,tongI){
 </script>
 
 <script>
-/* ===== HỆ SỐ CA MÁY CHẠY (thêm mới) =====
-   Nhập ở Định biên MMTB (thẻ "Số ca máy chạy"), dùng cho ô LXLM / SL.MMTB trong ảnh báo cáo đơn vị.
-   Lỗi / chưa cài SQL / chưa nhập số nào  =>  báo cáo giữ nguyên cách tính cũ. */
+/* ===== HỆ SỐ CA MÁY CHẠY + HỆ SỐ NGƯỜI/MÁY (thêm mới) =====
+   Nhập ở Định biên MMTB (thẻ "Số ca máy chạy"), dùng cho bảng "Dữ liệu nhân sự LXLM và MMTB" trong ảnh báo cáo đơn vị.
+   Lỗi / chưa cài SQL / chưa nhập số nào  =>  báo cáo giữ nguyên khối cũ. */
 var HS_CA_NHAN=['Ca 1','Ca 2','Ca 3'];
 function hsDv(){ return window.__dvXuat||getDonViId()||'khanh_hoa'; }
 function hsSo(v){ return v==null?'–':String(Math.round(v*100)/100).replace('.',','); }
+function hsFx2(v){ return (Math.round(v*100)/100).toFixed(2).replace('.',','); }
 // -> {maMay:[{tu:'YYYY-MM-DD',ca:[c1,c2,c3]},...]} hoặc null
 async function hsLayChoXuat(){
   try{
@@ -8948,7 +8951,16 @@ async function hsLayChoXuat(){
     return m;
   }catch(e){ return null; }
 }
+// -> [{tu,he}] hoặc null
+async function hsLayNguoiMay(){
+  try{
+    var r=await sc.rpc('he_so_nguoi_may_lay',{p_don_vi_id:hsDv()});
+    if(r.error||!r.data||!r.data.length) return null;
+    return r.data.map(function(x){ return {tu:String(x.tu_ngay).slice(0,10),he:Number(x.he_so)}; }).sort(function(a,b){ return a.tu<b.tu?-1:(a.tu>b.tu?1:0); });
+  }catch(e){ return null; }
+}
 function hsGet(ds,ma,dk){ var l=ds[ma]; if(!l) return null; var kq=null; for(var i=0;i<l.length;i++){ if(l[i].tu<=dk) kq=l[i].ca; else break; } return kq; }
+function hsGetNM(l,dk){ if(!l) return null; var kq=null; for(var i=0;i<l.length;i++){ if(l[i].tu<=dk) kq=l[i].he; else break; } return kq; }
 // nhóm ca của từng phần tử TYPES: HC và Ca 1 -> nhóm 0; Ca 2 -> 1; Ca 3 -> 2; Nghỉ/khác -> bỏ
 function hsNhom(){ var g=[]; TYPES.forEach(function(t,i){ var lb=String(TLABELS[i]||'').toLowerCase().replace(/\s+/g,''); g[i]=(lb==='hc'||lb==='ca1')?0:(lb==='ca2'?1:(lb==='ca3'?2:-1)); }); return g; }
 function hsTinhNgay(dt,md,projs,col,may,nk,ds,dk){
@@ -8969,15 +8981,93 @@ function hsTrungBinh(h){
   for(var i=0;i<3;i++){ if(h.mq[i]>0){ ca[i]=h.lx[i]/h.mq[i]; sl+=h.lx[i]; sm+=h.mq[i]; } }
   return sm>0?{tb:sl/sm,ca:ca}:null;
 }
-function hsCaHtml(o){
-  var one=function(n,v){ return '<div style="flex:1;text-align:center"><div style="font-size:8px;color:#8a5a00;font-weight:700">'+n+'</div><div style="font-size:12px;font-weight:900;color:#8a5a00">'+hsSo(v)+'</div></div>'; };
-  var esc=(typeof escHtmlHub==='function')?escHtmlHub:function(s){return String(s);};
-  return '<div style="display:flex;gap:2px;margin-top:3px;padding-top:3px;border-top:1px dashed #F7C31E">'+one('Ca 1',o.ca[0])+one('Ca 2',o.ca[1])+one('Ca 3',o.ca[2])+'</div>'
-    +((o.thieu&&o.thieu.length)?'<div style="font-size:8px;color:#9a6b00;margin-top:2px;line-height:1.2">chưa nhập số ca: '+o.thieu.map(esc).join(', ')+'</div>':'');
+
+/* ----- Bảng "Dữ liệu nhân sự LXLM và MMTB" trong ảnh báo cáo -----
+   c = {dk:'YYYY-MM-DD', today:ttNgay hôm nay, yest:ttNgay hôm qua, mTotal:{hd,hh,lk}, nm:[{tu,he}]|null}
+   Trả về HTML, hoặc null (=> báo cáo giữ khối cũ). */
+function hsBangHtml(c){
+  var t=c.today, h=t&&t.hs; if(!h) return null;
+  var kk=hsTrungBinh(h); if(!kk) return null;
+  var esc=(typeof escHtmlHub==='function')?escHtmlHub:function(s){ return String(s); };
+  var up=function(v){ return Math.ceil(Math.round(v*1e6)/1e6); };
+  var sg=function(n){ return (n>0?'+':(n<0?'−':''))+Math.abs(n); };
+  var N=h.lx, M=h.mq;
+  var tb=kk.tb, tbY=null; try{ var ky=hsTrungBinh(c.yest&&c.yest.hs); if(ky) tbY=ky.tb; }catch(e){}
+  var dl=t.lxlm.dl, tong=t.lxlm.tong, nghi=Math.max(0,tong-dl);
+  var hd=c.mTotal.hd, hh=c.mTotal.hh, lk=c.mTotal.lk;
+  var he=hsGetNM(c.nm,c.dk);
+  var mTB=(M[0]+M[1]+M[2])/3;
+  var cap=null, chenh=null, chenhPt=null;
+  if(he){ cap=up((mTB+hh)*he); chenh=tong-cap; chenhPt=cap?Math.round(chenh*100/cap):0; }
+  var TT=function(r){
+    var r2=Math.round(r*100)/100;
+    if(r2===1) return {k:'du',txt:'Đủ',mau:'#047857',nen:'#d1fae5',vien:'#10b981',tkn:'#ecfdf5'};
+    var p=Math.round((r-1)*100);
+    if(r2>1) return {k:'thua',txt:'LXLM dư +'+p+'%',mau:'#b45309',nen:'#fef3c7',vien:'#f59e0b',tkn:'#fffbeb'};
+    return {k:'thieu',txt:'Máy nằm chờ −'+Math.abs(p)+'%',mau:'#be123c',nen:'#ffe4e6',vien:'#f43f5e',tkn:'#fff1f2'};
+  };
+  var st1=TT(tb);
+  var qua='';
+  if(tbY==null) qua='chưa có hôm qua';
+  else { var d=Math.round((tb-tbY)*100)/100; qua=(d===0)?'= so hôm qua':((d>0?'▲ +':'▼ −')+hsFx2(Math.abs(d))+' so hôm qua'); }
+  var ngay=String(c.dk).split('-'), ngayTxt=ngay[2]+'/'+ngay[1]+'/'+ngay[0];
+  var chenhMau=chenh==null?'#5b21b6':(chenh>0?'#b45309':(chenh<0?'#be123c':'#047857'));
+  // --- 3 thẻ ---
+  var the1='<div style="background:'+st1.nen+';border:2px solid '+st1.vien+';border-radius:10px;padding:8px 12px;min-width:0">'
+    +'<div style="font-size:11px;color:'+st1.mau+'">Hệ số LXLM / máy hoạt động · TB 3 ca</div>'
+    +'<div style="white-space:nowrap"><span style="font-size:30px;font-weight:900;color:#111827">'+hsFx2(tb)+'</span> <span style="font-size:12px;color:#5d6478">ng/máy</span></div>'
+    +'<div style="font-size:11px;font-weight:700;color:'+st1.mau+'">'+(st1.k==='du'?'Đủ':st1.txt)+' · '+qua+'</div></div>';
+  var the2='<div style="background:#f8fafc;border:2px solid #94a3b8;border-radius:10px;padding:8px 12px;min-width:0">'
+    +'<div style="font-size:11px;color:#475569">Tổng nhân sự</div>'
+    +'<div><span style="font-size:30px;font-weight:900;color:#111827">'+tong+'</span></div>'
+    +'<div style="font-size:11px;font-weight:700;color:#0f766e">Đi làm '+dl+' · Nghỉ '+nghi+' ('+(tong?Math.round(nghi*100/tong):0)+'%)</div></div>';
+  var the3='<div style="background:#f3f0ff;border:2px solid #a78bfa;border-radius:10px;padding:8px 12px;min-width:0">'
+    +'<div style="font-size:11px;color:#5b21b6">Nhân sự theo hệ số '+(he?hsSo(he):'')+'</div>'
+    +'<div><span style="font-size:30px;font-weight:900;color:#4c1d95">'+(he?cap:'–')+'</span></div>'
+    +'<div style="font-size:11px;font-weight:700;color:'+chenhMau+'">'+(he?('Chênh lệch '+sg(chenh)+' ('+sg(chenhPt)+'%)'):'chưa nhập hệ số người/máy')+'</div></div>';
+  var congThuc=he
+    ?('Nhân sự theo hệ số '+hsSo(he)+' = ('+hsSo(mTB)+' máy hoạt động + '+hh+' máy hỏng) × '+hsSo(he)+' · không tính '+lk+' máy lưu kho')
+    :'Chưa nhập hệ số người / máy: Định biên MMTB → Số ca máy chạy.';
+  // --- bảng 3 ca ---
+  var COT='display:grid;grid-template-columns:58px 1.35fr 1.05fr 1.3fr .95fr .75fr;align-items:center;column-gap:8px;padding:7px 12px;';
+  var bang='<div style="border:1px solid #dbe3ef;border-radius:10px;overflow:hidden">'
+    +'<div style="'+COT+'background:#f1f5f9;font-size:10.5px;color:#475569"><div>Ca</div><div>So mốc 1,00</div><div>Người / Máy</div><div style="text-align:center">Trạng thái</div><div style="text-align:right">Dư / Thiếu LXLM</div><div style="text-align:right">Máy chờ</div></div>';
+  for(var i=0;i<3;i++){
+    var nn=N[i], m=M[i], dong='<div style="'+COT+'border-top:1px solid #e6ebf3">'
+      +'<div><span style="display:inline-block;background:#eef2f7;border:1px solid #cbd5e1;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:800;color:#334155">Ca '+(i+1)+'</span></div>';
+    if(!(m>0)){
+      dong+='<div></div><div style="color:#9aa3ae;font-size:12px">–</div><div style="text-align:center;color:#9aa3ae;font-size:11px">Không có máy chạy</div><div style="text-align:right;color:#9aa3ae">–</div><div style="text-align:right;color:#9aa3ae">–</div></div>';
+      bang+=dong; continue;
+    }
+    var r=nn/m, s=TT(r), mc=up(m), dif=nn-mc, cho=nn<mc?mc-nn:0;
+    var pct=Math.min(r/2.5,1)*100;
+    var difMau=dif>0?'#b45309':(dif<0?'#be123c':'#047857');
+    dong+='<div style="position:relative;height:10px;background:#e2e8f0;border-radius:6px"><div style="position:absolute;left:0;top:0;height:10px;width:'+pct.toFixed(1)+'%;min-width:8px;background:'+s.vien+';border-radius:6px"></div><div style="position:absolute;left:40%;top:-5px;width:2px;height:20px;background:#111827"></div></div>'
+      +'<div style="white-space:nowrap"><span style="font-size:19px;font-weight:900;color:#111827">'+hsFx2(r)+'</span> <span style="font-size:10.5px;color:#64748b">('+nn+'/'+hsSo(m)+')</span></div>'
+      +'<div style="text-align:center"><span style="display:inline-block;border:1px solid '+s.vien+';background:'+s.tkn+';color:'+s.mau+';border-radius:8px;padding:3px 8px;font-size:11px;font-weight:800;white-space:nowrap">'+s.txt+'</span></div>'
+      +'<div style="text-align:right;white-space:nowrap"><span style="font-size:17px;font-weight:900;color:'+difMau+'">'+sg(dif)+'</span> <span style="font-size:10.5px;color:#64748b">người</span></div>'
+      +'<div style="text-align:right;white-space:nowrap"><span style="font-size:17px;font-weight:900;color:'+(cho>0?'#be123c':'#9aa3ae')+'">'+cho+'</span> <span style="font-size:10.5px;color:#64748b">máy</span></div></div>';
+    bang+=dong;
+  }
+  bang+='</div>';
+  // --- chú giải ---
+  var pill=function(mau,vien,nen,chu){ return '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid '+vien+';background:'+nen+';color:'+mau+';border-radius:10px;padding:3px 10px;font-size:11px;font-weight:700"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+vien+'"></span>'+chu+'</span>'; };
+  var chuGiai='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'
+    +pill('#047857','#10b981','#ecfdf5','= 1,00: Đủ')+pill('#b45309','#f59e0b','#fffbeb','> 1,00: LXLM dư')+pill('#be123c','#f43f5e','#fff1f2','< 1,00: Máy nằm chờ')+'</div>';
+  var thieu=(h.thieu&&h.thieu.length)?'<div style="font-size:10px;color:#9a6b00;margin-top:5px">chưa nhập số ca: '+h.thieu.map(esc).join(', ')+'</div>':'';
+  var dau='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">'
+    +'<div style="display:flex;align-items:flex-end;gap:3px;height:26px"><div style="width:7px;height:11px;background:#60a5fa;border-radius:2px"></div><div style="width:7px;height:18px;background:#3b82f6;border-radius:2px"></div><div style="width:7px;height:26px;background:#1d4ed8;border-radius:2px"></div></div>'
+    +'<div><div style="font-size:17px;font-weight:800;color:#0F2A5C">Dữ liệu nhân sự LXLM và MMTB</div>'
+    +'<div style="font-size:11px;color:#6b7488">'+ngayTxt+' · LXLM / SL.MMTB · người đi làm / máy hoạt động</div></div></div>';
+  return '<div style="background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,0.08);min-width:0">'
+    +dau
+    +'<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px">'+the1+the2+the3+'</div>'
+    +'<div style="font-size:10.5px;color:#7b8499;margin:6px 0 8px">'+congThuc+'</div>'
+    +bang+chuGiai+thieu+'</div>';
 }
 
 /* ----- Thẻ nhập trong màn Định biên MMTB ----- */
-var hsMay=[], hsMoc=[], hsVal={}, hsGoc={};
+var hsMay=[], hsMoc=[], hsVal={}, hsGoc={}, hsNM={}, hsNMGoc={}, hsNMOk=true;
 function hsKey(ma,moc){ return ma+'|'+moc; }
 function hsHienNgay(ymd){ var p=ymd.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
 async function hsTai(){
@@ -8985,12 +9075,15 @@ async function hsTai(){
   var note=document.getElementById('hs-note'); note.textContent='';
   try{
     var dv=hsDv();
-    var rs=await Promise.all([sc.rpc('cauhinh_lay_loai_may',{p_don_vi_id:dv}), sc.rpc('he_so_ca_lay',{p_don_vi_id:dv})]);
+    var rs=await Promise.all([sc.rpc('cauhinh_lay_loai_may',{p_don_vi_id:dv}), sc.rpc('he_so_ca_lay',{p_don_vi_id:dv}), sc.rpc('he_so_nguoi_may_lay',{p_don_vi_id:dv})]);
     if(rs[0].error) throw rs[0].error;
     hsMay=(rs[0].data||[]).filter(function(m){ return !m.an && m.nhom!=='phu_tro'; }).sort(function(a,b){ return (a.thu_tu||0)-(b.thu_tu||0); });
-    hsVal={}; hsGoc={}; var mocSet={};
+    hsVal={}; hsGoc={}; hsNM={}; hsNMGoc={}; var mocSet={};
     if(rs[1].error){ note.textContent='Chưa cài bảng số ca trên Supabase (chạy file he-so-ca-mmtb.sql).'; hsMoc=[]; hsVeBang(); return; }
+    hsNMOk=!rs[2].error;
+    if(!hsNMOk) note.textContent='Chưa cài bảng hệ số người/máy (chạy file he-so-nguoi-may.sql).';
     (rs[1].data||[]).forEach(function(x){ var d=String(x.tu_ngay).slice(0,10); mocSet[d]=1; hsVal[hsKey(x.ma,d)]=[x.ca1,x.ca2,x.ca3].map(function(v){ return String(Number(v)).replace('.',','); }); hsGoc[hsKey(x.ma,d)]=1; });
+    if(hsNMOk) (rs[2].data||[]).forEach(function(x){ var d=String(x.tu_ngay).slice(0,10); mocSet[d]=1; hsNM[d]=String(Number(x.he_so)).replace('.',','); hsNMGoc[d]=1; });
     hsMoc=Object.keys(mocSet).sort(); hsVeBang();
   }catch(e){ toast('❌ Không tải được số ca máy: '+((e&&e.message)||e)); }
 }
@@ -9003,7 +9096,11 @@ function hsVeBang(){
     hsMoc.forEach(function(d){ var v=hsVal[hsKey(m.ma,d)]||['','','']; for(var i=0;i<3;i++) h+='<td><input class="dbm-in hs-in" style="width:54px;text-align:center" inputmode="decimal" data-ma="'+dbmEsc(m.ma)+'" data-moc="'+d+'" data-ca="'+i+'" value="'+dbmEsc(v[i])+'"></td>'; });
     h+='</tr>';
   });
-  if(!hsMoc.length) h+='<tr><td style="padding:10px;color:#5d6478">Chưa có mốc nào. Bấm "+ Thêm mốc ngày" để bắt đầu.</td></tr>';
+  if(hsMoc.length){
+    if(hsNMOk){ h+='<tr><td class="dbm-l" style="font-weight:700">Hệ số người / máy<div style="font-weight:400;font-size:11px;color:#5d6478">người cho 1 máy chạy đủ 3 ca</div></td>';
+    hsMoc.forEach(function(d){ h+='<td colspan="3"><input class="dbm-in hs-nm" style="width:70px;text-align:center" inputmode="decimal" data-moc="'+d+'" value="'+dbmEsc(hsNM[d]||'')+'"></td>'; });
+    h+='</tr>'; }
+  } else h+='<tr><td style="padding:10px;color:#5d6478">Chưa có mốc nào. Bấm "+ Thêm mốc ngày" để bắt đầu.</td></tr>';
   document.getElementById('hs-tbl').innerHTML=h+'</tbody>';
 }
 function hsThemMoc(){
@@ -9014,10 +9111,10 @@ function hsThemMoc(){
   if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d){ alert('Ngày không hợp lệ.'); return; }
   var ymd=y+'-'+(mo<10?'0':'')+mo+'-'+(d<10?'0':'')+d;
   if(hsMoc.indexOf(ymd)>=0){ toast('Mốc này đã có.'); return; }
-  hsMoc.push(ymd); hsMoc.sort(); hsVeBang(); toast('Đã thêm mốc. Nhập số ca rồi bấm "Lưu số ca".');
+  hsMoc.push(ymd); hsMoc.sort(); hsVeBang(); toast('Đã thêm mốc. Nhập số ca và hệ số người/máy rồi bấm "Lưu số ca".');
 }
 async function hsLuu(){
-  var rows=[], loi=null;
+  var rows=[], loi=null, nmRows=[], nmLoi=null;
   hsMay.forEach(function(m){ hsMoc.forEach(function(d){
     var k=hsKey(m.ma,d), v=hsVal[k]||['','',''];
     var co=v.some(function(x){ return String(x).trim()!==''; });
@@ -9026,21 +9123,39 @@ async function hsLuu(){
     so.forEach(function(n){ if(!isFinite(n)||n<0||n>1) loi=m.ten+' (từ '+hsHienNgay(d)+')'; });
     rows.push({ma:m.ma,tu_ngay:d,ca1:so[0],ca2:so[1],ca3:so[2]});
   }); });
-  if(loi){ alert('Hệ số phải là số từ 0 đến 1. Kiểm tra: '+loi); return; }
-  if(!rows.length){ toast('Chưa có số nào để lưu.'); return; }
-  var r=await sc.rpc('he_so_ca_luu',{p_pass:dbmPass,p_rows:rows,p_don_vi_id:hsDv()});
-  if(r.error){ toast('❌ '+(r.error.message||'Không lưu được')); return; }
-  toast('✓ Đã lưu số ca máy chạy ('+r.data+' dòng).'); await hsTai();
+  if(loi){ alert('Hệ số ca phải là số từ 0 đến 1. Kiểm tra: '+loi); return; }
+  if(hsNMOk) hsMoc.forEach(function(d){
+    var v=String(hsNM[d]==null?'':hsNM[d]).trim().replace(',','.');
+    if(v===''){ if(hsNMGoc[d]) nmRows.push({tu_ngay:d,he_so:null}); return; }
+    var n=Number(v); if(!isFinite(n)||n<=0||n>20){ nmLoi=hsHienNgay(d); return; }
+    nmRows.push({tu_ngay:d,he_so:n});
+  });
+  if(nmLoi){ alert('Hệ số người/máy phải là số lớn hơn 0 và không quá 20. Kiểm tra mốc '+nmLoi); return; }
+  if(!rows.length&&!nmRows.length){ toast('Chưa có số nào để lưu.'); return; }
+  if(rows.length){
+    var r=await sc.rpc('he_so_ca_luu',{p_pass:dbmPass,p_rows:rows,p_don_vi_id:hsDv()});
+    if(r.error){ toast('❌ '+(r.error.message||'Không lưu được số ca')); return; }
+  }
+  if(nmRows.length){
+    var r2=await sc.rpc('he_so_nguoi_may_luu',{p_pass:dbmPass,p_rows:nmRows,p_don_vi_id:hsDv()});
+    if(r2.error){ toast('❌ '+(r2.error.message||'Không lưu được hệ số người/máy')); return; }
+  }
+  toast('✓ Đã lưu số ca máy chạy và hệ số người/máy.'); await hsTai();
 }
 async function hsXoaMoc(d){
-  if(!confirm('Xoá mốc '+hsHienNgay(d)+'? Số ca của mọi loại máy ở mốc này sẽ mất.')) return;
+  if(!confirm('Xoá mốc '+hsHienNgay(d)+'? Số ca của mọi loại máy và hệ số người/máy ở mốc này sẽ mất.')) return;
   var r=await sc.rpc('he_so_ca_xoa_moc',{p_pass:dbmPass,p_tu_ngay:d,p_don_vi_id:hsDv()});
   if(r.error){ toast('❌ '+(r.error.message||'Không xoá được')); return; }
+  if(hsNMOk){ var r2=await sc.rpc('he_so_nguoi_may_xoa_moc',{p_pass:dbmPass,p_tu_ngay:d,p_don_vi_id:hsDv()}); if(r2.error) toast('❌ '+(r2.error.message||'Không xoá được hệ số người/máy')); }
   toast('✓ Đã xoá mốc.'); await hsTai();
 }
 (function(){
   var tbl=document.getElementById('hs-tbl'); if(!tbl) return;
-  tbl.addEventListener('change',function(e){ var t=e.target; if(!t.classList||!t.classList.contains('hs-in')) return; var k=hsKey(t.dataset.ma,t.dataset.moc), v=hsVal[k]||['','','']; v[+t.dataset.ca]=t.value; hsVal[k]=v; });
+  tbl.addEventListener('change',function(e){
+    var t=e.target; if(!t.classList) return;
+    if(t.classList.contains('hs-in')){ var k=hsKey(t.dataset.ma,t.dataset.moc), v=hsVal[k]||['','','']; v[+t.dataset.ca]=t.value; hsVal[k]=v; }
+    else if(t.classList.contains('hs-nm')){ hsNM[t.dataset.moc]=t.value; }
+  });
   tbl.addEventListener('click',function(e){ var d=e.target.dataset&&e.target.dataset.hsXmoc; if(d) hsXoaMoc(d); });
   var scr=document.getElementById('screen-dbm');
   if(scr&&window.MutationObserver) new MutationObserver(function(){ if(scr.classList.contains('active')) hsTai(); }).observe(scr,{attributes:true,attributeFilter:['class']});
