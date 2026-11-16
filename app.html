@@ -2194,6 +2194,10 @@ async function exportFullReport(){
   if(!(await kiemTraMatKhauBaoCao(pass))){alert('❌ Sai mật khẩu!');return;}
 
   toast('⏳ Đang tạo báo cáo...');
+  // Danh sách máy/dự án MMTB phải là bản MỚI NHẤT từ Định biên. Trước đây báo cáo dùng bản trong bộ nhớ, lúc mới mở app
+  // là danh sách mặc định cũ (8 máy) nên có khi ra tên máy cũ. Tải lại ngay trước khi dựng; không tải được thì dừng, không xuất sai.
+  try{ await taiCauHinhDuAnMMTB(); await taiCauHinhLoaiMayMMTB(); }catch(e){}
+  if(!mmtbCfgSanSang()){ alert('❌ Chưa tải được danh sách máy/dự án từ máy chủ. Kiểm tra mạng rồi bấm xuất lại.'); return; }
 
   // Lấy nhanh thời tiết hiện tại (đúng nguồn/toạ độ đang dùng ở Trang chủ) để chèn góc phải báo cáo —
   // đây là ảnh TĨNH nên chỉ lấy đúng số liệu tại thời điểm bấm xuất, không tự cập nhật sau đó.
