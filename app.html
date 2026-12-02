@@ -9264,7 +9264,7 @@ function kgHtml(d){
   });
   var T=d.b1.tong;
   b1 += '<tr class="tot"><td class="l">Tổng</td><td>'+T.dl+'</td><td>'+T.nghi+'</td><td>'+T.tai+'</td>'+T.ht.map(function(v){ return '<td>'+v+'</td>'; }).join('')+'<td class="big">'+T.tong+'</td></tr></tbody></table>'
-   +(d.ghiChu?'<div class="kg-gc"><b>Ghi chú:</b> '+esc(d.ghiChu)+'</div>':'')+'</div>';
+   +(d.ghiChu?'<div class="kg-gc"><b>Ghi chú:</b> '+esc(d.ghiChu).replace(/\n/g,'<br>')+'</div>':'')+'</div>';
 
   /* ---------- Bảng 2: Chi tiết máy móc, thiết bị ---------- */
   var sH=0,sR=0,sK=0;
@@ -9334,21 +9334,24 @@ function kgTinhNs(ns){
   return { ns:{tong:T.tong,diLam:T.dl,nghi:T.nghi,taiDuAn:T.tai,hoTro:hoTro,hoTroDS:htList.map(function(x){ return {ten:x.ten,n:x.n}; })},
            b1:{cotHoTro:htList.map(function(x){return x.ten;}),hang:hang,tong:T}, cols:cols, dt:dt, projsSum:projsSum };
 }
-// Ghi chú dưới Bảng 1: đúng quy tắc của khung "Ghi chú" hiện tại (so tổng từng chức danh với hôm qua + ghi chú tự do)
-function kgGhiChu(ns,prev,cols){
-  var kq=[];
-  if(prev&&prev.data){
-    var cur=function(dt,c){ var t=0; Object.keys(dt||{}).forEach(function(p){ if(HO_TRO_PROJS[p]) return; TYPES.forEach(function(ty){ t+=Number(dt[p]&&dt[p][ty]?dt[p][ty][c.k]:0)||0; }); }); return t; };
-    var bd=(ns&&ns.bienDong)||{};
-    cols.forEach(function(c){
-      var a=cur(ns&&ns.data,c), b=cur(prev.data,c); if(a===b) return;
-      var e=bd[c.k], dif=a-b;
-      kq.push(c.n+' ('+(dif>0?'+':'−')+Math.abs(dif)+')'+(e&&e.nhan?': '+e.nhan:''));
-    });
-  }
-  var tuDo=String((ns&&ns.ghiChuTuyChinh)||'').trim();
-  if(tuDo) kq.push(tuDo.replace(/\s*\n+\s*/g,' · '));
-  return kq.length?kq.join(' · '):'Không có biến động so với ngày hôm trước';
+// Ghi chú dưới Bảng 1: GIỐNG HỆT khối "Ghi chú" của trang Nhân sự (renderTable):
+//  - cột lấy theo COLS hiện tại (mergeCols); so tổng từng chức danh của TẤT CẢ dự án (kể cả hỗ trợ) với
+//    ngày gần nhất trước hôm nay (như prevDayData); lý do lấy từ bienDong; cuối cùng là ghi chú tự do.
+function kgGhiChu(td,pd){
+  var dong=[];
+  var prevData=pd?(pd.data||pd):null;
+  var cur=migrateLegacyProjKeys((td&&td.data)||{});
+  var bd=(td&&td.bienDong)||{};
+  (mergeCols(td&&td.cols)||[]).forEach(function(c){
+    if(!prevData) return;
+    var base=tongChucDanh(c.k,prevData), now=tongChucDanh(c.k,cur);
+    if(now===base) return;
+    var e=bd[c.k], dif=now-base;
+    dong.push(c.n+' ('+(dif>0?'+':'')+dif+'): '+(e&&e.nhan?e.nhan:'chưa có ghi chú'));
+  });
+  var tuDo=String((td&&td.ghiChuTuyChinh)||'').trim();
+  if(tuDo) dong.push(tuDo);
+  return dong.length?dong.join('\n'):'Không có biến động so với ngày hôm trước';
 }
 // Số máy: đúng cách cộng của bảng MMTB hiện tại (theo từng loại máy, mọi dự án, trạng thái gộp về HĐ/HH/LK)
 function kgTinhMm(raw){
@@ -9373,12 +9376,12 @@ async function kgXuatGon(){
   // Danh sách máy/dự án MMTB phải là bản mới nhất từ Định biên (như báo cáo đầy đủ)
   try{ await taiCauHinhDuAnMMTB(); await taiCauHinhLoaiMayMMTB(); }catch(e){}
   if(!mmtbCfgSanSang()){ alert('❌ Chưa tải được danh sách máy/dự án từ máy chủ. Kiểm tra mạng rồi bấm xuất lại.'); return; }
-  var n=new Date(), p2_=function(x){ return x<10?'0'+x:''+x; };
-  var tk=n.getFullYear()+'-'+p2_(n.getMonth()+1)+'-'+p2_(n.getDate());
-  var hq=new Date(n); hq.setDate(n.getDate()-1); var yk=hq.getFullYear()+'-'+p2_(hq.getMonth()+1)+'-'+p2_(hq.getDate());
+  var p2_=function(x){ return x<10?'0'+x:''+x; };
+  var tk=tkey();                                   // cùng "hôm nay" (giờ máy chủ) với trang Nhân sự
+  var pp=tk.split('-'), n=new Date(+pp[0],+pp[1]-1,+pp[2]);
   var dv=getDonViId()||'khanh_hoa', nsToday=null, nsPrev=null, mmRaw=null;
   try{ var r1=await sc.from('nhansu').select('data').eq('ngay',tk).eq('don_vi_id',dv).maybeSingle(); nsToday=r1.data?r1.data.data:null; }catch(e){}
-  try{ var r3=await sc.from('nhansu').select('data').eq('ngay',yk).eq('don_vi_id',dv).maybeSingle(); nsPrev=r3.data?r3.data.data:null; }catch(e){}
+  try{ var r3=await sc.from('nhansu').select('ngay,data').eq('don_vi_id',dv).lt('ngay',tk).order('ngay',{ascending:false}).limit(1); nsPrev=(r3.data&&r3.data[0])?r3.data[0].data:null; }catch(e){}
   try{ var r2=await sc.from('mmtb').select('data').eq('ngay',tk).eq('don_vi_id',dv).maybeSingle(); mmRaw=r2.data?r2.data.data:null; }catch(e){}
   if(!nsToday||!mmRaw){ alert('❌ Hôm nay chưa có dữ liệu '+(!nsToday&&!mmRaw?'nhân sự và máy móc':(!nsToday?'nhân sự':'máy móc'))+' để xuất.'); return; }
   var A=kgTinhNs(nsToday), B=kgTinhMm(mmRaw);
@@ -9386,7 +9389,7 @@ async function kgXuatGon(){
   var tenRaw=(window.BCH_DON_VI_TEN||localStorage.getItem(DON_VI_TEN_LS)||'').trim();
   var thu=['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'][n.getDay()];
   var d={ so:String(n.getFullYear()).slice(2)+p2_(n.getMonth()+1)+p2_(n.getDate())+'/BCN/NS-MMTB/'+hauToDonVi(), thuNgay:thu+', '+dateStr,
-          tenDonVi:getDonViTenBaoCao(), tenDv:tenRaw||getDonViTenBaoCao(), ns:A.ns, mm:B.mm, b1:A.b1, b2:{hang:B.hang}, ghiChu:kgGhiChu(nsToday,nsPrev,A.cols) };
+          tenDonVi:getDonViTenBaoCao(), tenDv:tenRaw||getDonViTenBaoCao(), ns:A.ns, mm:B.mm, b1:A.b1, b2:{hang:B.hang}, ghiChu:kgGhiChu(nsToday,nsPrev) };
   var container=document.createElement('div');
   container.style.cssText='position:fixed;left:-10000px;top:0;background:#fff;font-family:"Be Vietnam Pro",sans-serif';
   container.innerHTML=kgHtml(d);
