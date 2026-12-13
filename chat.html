@@ -476,6 +476,7 @@ function ketNoiRealtime(){
   try{
     kenhToi = sc.channel('u:'+toi.kenh, {config:{broadcast:{self:false}}})
       .on('broadcast', {event:'tin'}, ({payload})=>{
+        if(payload && payload.tu && payload.tu!==toi.id){ const h=dsHt.find(x=>x.id===payload.ht); if(!h || !h.tat_tb) amTinNhan(); }
         clearTimeout(treDs); treDs=setTimeout(taiDanhSach, 400);
         if(htMo && payload && payload.ht===htMo.id){ clearTimeout(treTin); treTin=setTimeout(taiTinMoi, 150); delete nguoiSoan[payload.tu]; veDangSoan(); }
       })
@@ -541,6 +542,7 @@ async function taiDanhSach(){
   const r = await rpc('ht_danh_sach');
   if(r.error) return;
   dsHt = r.data || [];
+  try{ localStorage.setItem('bch_ht_tat_tb', JSON.stringify(dsHt.filter(h=>h.tat_tb).map(h=>h.id))); }catch(e){} // để trang chủ biết hội thoại nào không kêu tiếng tin nhắn
   if(htMo){ const m=dsHt.find(x=>x.id===htMo.id); if(m){ htMo=m; veTieuDe(); } }
   veDanhSach();
   taiAnhDD(dsHt.map(h=>h.doi_phuong));
@@ -1185,10 +1187,16 @@ function phatChuong(kieu){ // tự tạo tiếng chuông kiểu điện thoại,
   const keu=()=>{
     try{
       if(!AC) return; if(AC.state==='suspended') AC.resume();
-      const t=AC.currentTime, nhip = kieu==='den' ? [0,0.18,0.36,0.54, 1.0,1.18,1.36,1.54] : [0];
-      nhip.forEach(d=>{ const o=AC.createOscillator(), o2=AC.createOscillator(), g=AC.createGain();
-        o.frequency.value = kieu==='den' ? 1046 : 425; o2.frequency.value = kieu==='den' ? 1318 : 425;
-        const dai = kieu==='den' ? 0.15 : 1.0, to = kieu==='den' ? 0.25 : 0.1;
+      const t=AC.currentTime;
+      if(kieu==='den'){ // chuông cuộc gọi đến: "reng reng" đơn giản (2 hồi rung ngắn)
+        [0, 0.6].forEach(d=>{ const o=AC.createOscillator(), g=AC.createGain();
+          o.frequency.value=880; g.gain.setValueAtTime(0,t+d);
+          for(let k=0;k<16;k++){ g.gain.setValueAtTime(k%2?0:0.2, t+d+k*0.025); } // bật/tắt rất nhanh → tiếng "rrr"
+          g.gain.setValueAtTime(0,t+d+0.4);
+          o.connect(g); g.connect(AC.destination); o.start(t+d); o.stop(t+d+0.42); });
+      } else [0].forEach(d=>{ const o=AC.createOscillator(), o2=AC.createOscillator(), g=AC.createGain();
+        o.frequency.value = 425; o2.frequency.value = 425;
+        const dai = 1.0, to = 0.1;
         g.gain.setValueAtTime(0,t+d); g.gain.linearRampToValueAtTime(to,t+d+0.02); g.gain.setValueAtTime(to,t+d+dai-0.03); g.gain.linearRampToValueAtTime(0,t+d+dai);
         o.connect(g); o2.connect(g); g.connect(AC.destination); o.start(t+d); o2.start(t+d); o.stop(t+d+dai); o2.stop(t+d+dai); });
     }catch(e){}
@@ -1196,6 +1204,18 @@ function phatChuong(kieu){ // tự tạo tiếng chuông kiểu điện thoại,
   };
   keu();
   chuong={h:setInterval(keu, kieu==='den'?2500:3500)};
+}
+// Tin nhắn mới khi đang mở app: kêu "tích tích" ngắn (hội thoại đã tắt thông báo thì im)
+let tichLuc=0;
+function amTinNhan(){
+  if(GOI || Date.now()-tichLuc<1000) return; tichLuc=Date.now();
+  try{
+    if(!AC) return; if(AC.state==='suspended') AC.resume();
+    const t=AC.currentTime;
+    [0, 0.14].forEach(d=>{ const o=AC.createOscillator(), g=AC.createGain();
+      o.frequency.value=1600; g.gain.setValueAtTime(0,t+d); g.gain.linearRampToValueAtTime(0.18,t+d+0.005); g.gain.linearRampToValueAtTime(0,t+d+0.06);
+      o.connect(g); g.connect(AC.destination); o.start(t+d); o.stop(t+d+0.07); });
+  }catch(e){}
 }
 function dungChuong(){ if(chuong){ clearInterval(chuong.h); chuong=null; } try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){} }
 // App đang chạy nền (tab khác / màn hình khoá nhưng trình duyệt còn chạy) → bật thông báo của máy để đổ chuông + rung
