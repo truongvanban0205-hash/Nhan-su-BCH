@@ -68,7 +68,7 @@
     khung = document.createElement('div'); khung.id = 'cn-khung';
     ifr = document.createElement('iframe'); // nút thu nhỏ nằm sẵn ở góc trái trên của trang chat
     ifr.src = 'chat.html' + (hash || '');
-    ifr.allow = 'camera; microphone; autoplay; clipboard-write';
+    ifr.allow = 'camera; microphone; autoplay; clipboard-write; screen-wake-lock';
     khung.appendChild(ifr);
     document.body.appendChild(khung);
   }
@@ -134,7 +134,7 @@
       sb.channel('u:' + r.data.kenh, { config: { broadcast: { self: false } } })
         .on('broadcast', { event: 'tin' }, function(m){ clearTimeout(tre); tre = setTimeout(demChuaDoc, 500); if(!khung && m.payload && m.payload.tu && m.payload.tu !== toiId) tich(m.payload.ht); })
         .on('broadcast', { event: 'xem' }, function(){ clearTimeout(tre); tre = setTimeout(demChuaDoc, 500); })
-        .on('broadcast', { event: 'goi' }, function(m){ if(m.payload && m.payload.nguoi_nghe === toiId && !khung) goiDen(m.payload); })
+        .on('broadcast', { event: 'goi' }, function(m){ if(m.payload && m.payload.nguoi_nghe === toiId && !khung) goiDen(m.payload, toiId); })
         .on('broadcast', { event: 'goi_kt' }, function(m){ if(m.payload && dangDo && m.payload.id === dangDo.id) dongGoi(); })
         .subscribe();
     }catch(e){}
@@ -161,18 +161,38 @@
     }catch(e){}
   }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function goiDen(g){
+  var toiId = null;
+  function goiDen(g, id){
+    toiId = id;
     if(dangDo) return;
     dangDo = g;
     var d = document.createElement('div');
     d.id = 'cn-goi';
-    d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:9999;background:#081c36;color:#fff;border-radius:16px;'
-      + 'padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.4);width:min(360px,calc(100vw - 24px));font-family:sans-serif';
-    d.innerHTML = '<div style="font-size:13px;opacity:.8">Cuộc gọi ' + (g.loai === 'video' ? 'video' : 'thoại') + ' đến</div>'
-      + '<div style="font-size:18px;font-weight:700;margin:4px 0 12px">' + esc(g.ten_goi) + '</div>'
-      + '<div style="display:flex;gap:10px"><button id="cn-tc" style="flex:1;border:none;border-radius:10px;padding:11px;background:#e53935;color:#fff;font-weight:700;font-size:14px">Từ chối</button>'
-      + '<button id="cn-ng" style="flex:1;border:none;border-radius:10px;padding:11px;background:#2dc653;color:#fff;font-weight:700;font-size:14px">Nghe</button></div>';
+    // Màn hình cuộc gọi đến TOÀN MÀN HÌNH (giống Zalo): ảnh/chữ cái đầu, tên, 2 nút tròn Từ chối / Nghe
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#0b2a5b,#081c36);color:#fff;display:flex;flex-direction:column;'
+      + 'align-items:center;justify-content:space-between;padding:max(60px,env(safe-area-inset-top)) 16px max(50px,env(safe-area-inset-bottom));font-family:sans-serif;text-align:center';
+    var nutTron = function(id, mau, nhan, svg){
+      return '<div style="display:flex;flex-direction:column;align-items:center;gap:8px"><button id="' + id + '" style="width:68px;height:68px;border-radius:50%;border:none;background:' + mau
+        + ';color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.35)' + (id === 'cn-ng' ? ';animation:cnNhay 1.2s infinite' : '') + '">' + svg + '</button>'
+        + '<span style="font-size:13px;opacity:.9">' + nhan + '</span></div>';
+    };
+    var dt = '<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+    d.innerHTML = '<style>@keyframes cnNhay{50%{transform:scale(1.12)}}@keyframes cnSong{50%{box-shadow:0 0 0 22px rgba(255,255,255,.05)}}</style>'
+      + '<div><div style="width:110px;height:110px;border-radius:50%;background:#1e88e5;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;'
+      + 'box-shadow:0 0 0 10px rgba(255,255,255,.08);animation:cnSong 1.4s infinite">' + esc(String(g.ten_goi || '?').trim().split(/\s+/).pop().charAt(0).toUpperCase()) + '</div>'
+      + '<div style="font-size:24px;font-weight:700">' + esc(g.ten_goi) + '</div>'
+      + '<div style="font-size:15px;opacity:.85;margin-top:6px">Cuộc gọi ' + (g.loai === 'video' ? 'video' : 'thoại') + ' đến...</div></div>'
+      + '<div style="display:flex;justify-content:space-around;width:min(360px,100%)">'
+      + nutTron('cn-tc', '#e53935', 'Từ chối', dt.replace('<svg ', '<svg style="transform:rotate(135deg)" '))
+      + nutTron('cn-ng', '#2dc653', 'Nghe', dt) + '</div>';
     document.body.appendChild(d);
+    // báo người gọi: máy mình đang đổ chuông
+    try{
+      var chBao = sb.channel('c:' + g.kenh, { config: { broadcast: { self: false } } });
+      var guiBao = function(){ try{ chBao.send({ type: 'broadcast', event: 'do_chuong', payload: { tu: toiId } }); }catch(e){} };
+      chBao.subscribe(function(st){ if(st === 'SUBSCRIBED'){ guiBao(); setTimeout(guiBao, 2000); setTimeout(function(){ try{ sb.removeChannel(chBao); }catch(e){} }, 3500); } });
+      g._chBao = chBao;
+    }catch(e){}
     document.getElementById('cn-ng').onclick = function(){ var h = '#ht=' + g.ht + '&goi=' + g.id + '&nghe=1'; dongGoi(); moKhung(h); }; // bắt máy luôn, không phải bấm Nghe lần 2
     document.getElementById('cn-tc').onclick = function(){ sb.rpc('ht_tra_loi_goi', { p_token: the(), p_goi: g.id, p_nghe: false }); dongGoi(); };
     var keu = function(){
@@ -208,6 +228,7 @@
       }).then(function(ds){ (ds || []).forEach(function(n){ n.close(); }); }).catch(function(){});
     }
     if(hoiGoi){ clearInterval(hoiGoi); hoiGoi = null; }
+    if(dangDo && dangDo._chBao){ try{ sb.removeChannel(dangDo._chBao); }catch(e){} }
     dangDo = null;
     if(chuong){ clearInterval(chuong); chuong = null; }
     try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){}
