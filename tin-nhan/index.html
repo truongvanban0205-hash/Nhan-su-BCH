@@ -1,4 +1,30 @@
-<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><title>Tin nhắn BCH</title>
-<script>location.replace('chat.html' + location.hash);</script>
-</head><body></body></html>
+<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Chuyển về app chính…</title></head>
+<body>
+<p style="font:15px sans-serif;color:#7589a3;text-align:center;margin-top:40vh">App Tin nhắn riêng đã gộp vào app chính. Đang chuyển…</p>
+<script>
+/* App "Tin nhắn" riêng đã bỏ. Máy nào còn biểu tượng cũ mở vào đây:
+   gỡ service worker + đăng ký thông báo riêng (nếu còn) rồi chuyển sang app chính. */
+(async function(){
+  var PHAM_VI = new URL('./', location.href).href;
+  try{ localStorage.removeItem('bch_tb_app_chat'); }catch(e){}
+  if('serviceWorker' in navigator){
+    try{
+      var reg = await navigator.serviceWorker.getRegistration(PHAM_VI);
+      if(reg && reg.scope === PHAM_VI){
+        var sub = await reg.pushManager.getSubscription();
+        var t = ''; try{ t = (JSON.parse(localStorage.getItem('bch_nv_login_v2') || '{}') || {}).token || ''; }catch(e){}
+        if(sub && t) await fetch('https://jqwjzvucwvlwbcgxhath.supabase.co/rest/v1/rpc/ht_huy_push', { method:'POST',
+          headers:{ 'Content-Type':'application/json', apikey:'sb_publishable_hI0g6zHtG2aWOkmMCm8d5g_t1wspsgv' },
+          body: JSON.stringify({ p_token:t, p_endpoint:sub.endpoint }) }).catch(function(){});
+        if(sub) await sub.unsubscribe().catch(function(){});
+        await reg.unregister();
+      }
+    }catch(e){}
+  }
+  location.replace('../index.html');
+})();
+</script>
+</body>
+</html>

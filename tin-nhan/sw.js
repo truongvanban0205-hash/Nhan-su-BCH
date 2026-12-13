@@ -1,4 +1,3 @@
-// Service worker riêng của app "Tin nhắn" (thư mục tin-nhan/).
-// Dùng chung toàn bộ xử lý của sw.js gốc (thông báo tin nhắn, cuộc gọi, số chưa đọc...),
-// chỉ khác phạm vi: thông báo đi ra từ biểu tượng app Tin nhắn, bấm vào thì mở app Tin nhắn.
-importScripts('../sw.js');
+// App "Tin nhắn" riêng đã bỏ (gộp lại vào app chính). Bản này chỉ để tự gỡ service worker cũ trên các máy đã cài.
+self.addEventListener('install', function(){ self.skipWaiting(); });
+self.addEventListener('activate', function(e){ e.waitUntil(self.registration.unregister()); });
