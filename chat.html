@@ -1212,7 +1212,8 @@ async function baoGoiNen(g){
 }
 function dongThongBaoGoi(id){
   if(!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.ready.then(reg=>reg.getNotifications({tag:'goi-'+id})).then(ds=>ds.forEach(n=>n.close())).catch(()=>{});
+  navigator.serviceWorker.ready.then(reg=>{ if(reg.active) reg.active.postMessage({bch_goi_xong:id}); return reg; }) // báo service worker ngừng đổ chuông lặp lại
+    .then(reg=>reg.getNotifications({tag:'goi-'+id})).then(ds=>ds.forEach(n=>n.close())).catch(()=>{});
 }
 function veGoi(tt, nut){
   const el=document.getElementById('goi');
@@ -1320,8 +1321,9 @@ async function batDauGoi(loai){
   veGoi('Đang gọi...', nutGoi('goi','Huỷ','do xoay','ketThucGoi(true)'));
   document.getElementById('goi').classList.add('do-chuong');
   phatChuong('di');
+  theoDoiGoi();
   await taoKetNoi(); await moKenhGoi();
-  GOI.het=setTimeout(()=>{ if(GOI && !GOI.batDau) ketThucGoi(true, 'Không ai nghe máy'); }, 45000);
+  if(GOI) GOI.het=setTimeout(()=>{ if(GOI && !GOI.batDau) ketThucGoi(true, 'Không ai nghe máy'); }, 45000);
 }
 function khiTraLoiGoi(g){
   if(!GOI || !g || g.id!==GOI.id) return;
@@ -1330,9 +1332,27 @@ function khiTraLoiGoi(g){
     return;
   }
   if(g.trang_thai==='tu_choi') ketThucGoi(false, (GOI.ten||'')+' đang bận');
-  else if(g.trang_thai==='dang_goi'){ dungChuong(); document.getElementById('goiTt').textContent='Đang kết nối...'; choKetNoi(); }
+  else if(g.trang_thai==='dang_goi'){ if(GOI.daBatMay) return; GOI.daBatMay=true; dungChuong(); document.getElementById('goiTt').textContent='Đang kết nối...'; choKetNoi(); }
 }
 // Đã bắt máy → bỏ hẹn giờ "không ai nghe", chờ tối đa 30 giây để 2 máy nối được với nhau
+/* Hỏi lại server mỗi 3 giây trong lúc đổ chuông: lỡ mất tin báo tức thời (mạng chập chờn, app chạy nền)
+   thì vẫn biết bên kia đã từ chối / đã nghe / đã tắt → không đổ chuông mãi. */
+function theoDoiGoi(){
+  if(!GOI) return;
+  const id=GOI.id;
+  GOI.hoi=setInterval(async ()=>{
+    if(!GOI || GOI.id!==id || GOI.batDau || (!GOI.laNguoiGoi && GOI.daTraLoi)){ if(GOI && GOI.id===id) clearInterval(GOI.hoi); return; }
+    const r=await rpc('ht_xem_goi',{p_goi:id});
+    if(r.error || !r.data || !GOI || GOI.id!==id || GOI.batDau) return;
+    const tt=r.data.trang_thai;
+    if(GOI.laNguoiGoi){
+      if(tt==='tu_choi' || tt==='dang_goi') khiTraLoiGoi(r.data);
+      else if(tt!=='do_chuong') ketThucGoi(false, tt==='nho'?'Không ai nghe máy':'Cuộc gọi đã kết thúc');
+    }else if(!GOI.daTraLoi && tt!=='do_chuong'){
+      donGoi(); toast(tt==='dang_goi'?'Đã nghe máy trên thiết bị khác':tt==='tu_choi'?'Đã từ chối cuộc gọi':'Cuộc gọi đã kết thúc');
+    }
+  }, 3000);
+}
 function choKetNoi(){
   if(!GOI) return;
   clearTimeout(GOI.het);
@@ -1356,6 +1376,7 @@ function coCuocGoiDen(g, tuDongNghe){
   document.getElementById('goi').classList.add('do-chuong');
   baoCha('mo'); // khung chat nổi đang thu nhỏ → bung ra cho thấy cuộc gọi
   GOI.het=setTimeout(()=>{ if(GOI && !GOI.batDau && GOI.id===g.id) ketThucGoi(false, 'Cuộc gọi nhỡ'); }, 60000-(Date.now()-new Date(g.tao_luc||Date.now()).getTime()));
+  theoDoiGoi();
   if(tuDongNghe){ ngheGoi(); return; } // đã bấm "Nghe" trên thông báo → bắt máy luôn
   phatChuong('den');
   baoGoiNen(g);
@@ -1412,7 +1433,7 @@ function donGoi(){
   dungChuong();
   if(!GOI) return;
   dongThongBaoGoi(GOI.id);
-  clearTimeout(GOI.het); clearTimeout(GOI.matSong); clearInterval(GOI.dongHo); clearInterval(GOI.sanSang);
+  clearTimeout(GOI.het); clearTimeout(GOI.matSong); clearInterval(GOI.dongHo); clearInterval(GOI.sanSang); clearInterval(GOI.hoi);
   if(GOI.pc){ try{ GOI.pc.close(); }catch(e){} }
   if(GOI.local) GOI.local.getTracks().forEach(t=>t.stop());
   if(GOI.ch){ try{ sc.removeChannel(GOI.ch); }catch(e){} }
