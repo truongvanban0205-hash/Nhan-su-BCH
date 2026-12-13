@@ -136,7 +136,7 @@ self.addEventListener('notificationclick', function(e){
     self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(list){
       // Ưu tiên tab chat đang mở: chuyển nó tới đúng hội thoại / cuộc gọi
       for(var i=0;i<list.length;i++){
-        if(list[i].url.indexOf('chat.html')>=0 && 'navigate' in list[i]){
+        if(list[i].url.indexOf('chat.html')>=0 && trongPhamVi(list[i]) && 'navigate' in list[i]){
           return list[i].navigate(targetUrl).then(function(c){ return c && c.focus(); });
         }
       }
@@ -144,6 +144,10 @@ self.addEventListener('notificationclick', function(e){
     })
   );
 });
+
+// Chỉ dùng cửa sổ thuộc app này. App chính (phạm vi gốc) → mọi cửa sổ như cũ;
+// app Tin nhắn riêng (tin-nhan/sw.js) → chỉ cửa sổ của app Tin nhắn, không nhảy sang app chính.
+function trongPhamVi(c){ return String(c.url).indexOf(self.registration.scope) === 0; }
 
 // Bấm thông báo cuộc gọi đến (giống Zalo):
 //  - bấm nút "Nghe" → mở app và BẮT MÁY LUÔN (không phải bấm Nghe lần nữa)
@@ -153,7 +157,7 @@ function moCuocGoi(d, nghe){
   var url = new URL(d.url || ('./chat.html#goi=' + d.goi), self.registration.scope);
   var hash = url.hash + (nghe ? '&nghe=1' : '');
   return self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(list){
-    var top = list.filter(function(c){ return c.frameType !== 'nested'; }); // bỏ qua khung chat nổi (iframe) bên trong trang chủ
+    var top = list.filter(function(c){ return c.frameType !== 'nested' && trongPhamVi(c); }); // bỏ qua khung chat nổi (iframe) bên trong trang chủ
     var chon = null;
     for(var i=0;i<top.length && !chon;i++) if(new URL(top[i].url).pathname.indexOf('chat.html')>=0) chon = top[i];   // trang chat mở riêng
     for(var j=0;j<top.length && !chon;j++) if(/\/(index\.html)?$/.test(new URL(top[j].url).pathname)) chon = top[j]; // trang chủ app (có bong bóng chat)
