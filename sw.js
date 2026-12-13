@@ -117,6 +117,7 @@ self.addEventListener('notificationclick', function(e){
     e.waitUntil(goiRpc('ht_tra_loi_goi', { p_goi:d.goi, p_nghe:false }));
     return;
   }
+  if(d.goi){ e.waitUntil(moCuocGoi(d, e.action === 'nghe')); return; }
   var targetUrl = new URL((e.notification.data && e.notification.data.url) || './chat.html', self.registration.scope).href;
   e.waitUntil(
     self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(list){
@@ -130,3 +131,24 @@ self.addEventListener('notificationclick', function(e){
     })
   );
 });
+
+// Bấm thông báo cuộc gọi đến (giống Zalo):
+//  - bấm nút "Nghe" → mở app và BẮT MÁY LUÔN (không phải bấm Nghe lần nữa)
+//  - bấm vào thông báo → mở app, hiện màn hình đổ chuông để chọn Nghe / Từ chối
+// App đang mở sẵn → dùng luôn cửa sổ đó (trang chủ thì bung khung chat nổi), không mở thêm cửa sổ mới.
+function moCuocGoi(d, nghe){
+  var url = new URL(d.url || ('./chat.html#goi=' + d.goi), self.registration.scope);
+  var hash = url.hash + (nghe ? '&nghe=1' : '');
+  return self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(list){
+    var top = list.filter(function(c){ return c.frameType !== 'nested'; }); // bỏ qua khung chat nổi (iframe) bên trong trang chủ
+    var chon = null;
+    for(var i=0;i<top.length && !chon;i++) if(new URL(top[i].url).pathname.indexOf('chat.html')>=0) chon = top[i];   // trang chat mở riêng
+    for(var j=0;j<top.length && !chon;j++) if(/\/(index\.html)?$/.test(new URL(top[j].url).pathname)) chon = top[j]; // trang chủ app (có bong bóng chat)
+    if(chon){
+      chon.postMessage({bch_goi: hash});
+      return chon.focus().catch(function(){});
+    }
+    url.hash = hash;
+    if(self.clients.openWindow) return self.clients.openWindow(url.href);
+  });
+}
