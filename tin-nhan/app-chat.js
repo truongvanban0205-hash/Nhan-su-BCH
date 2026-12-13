@@ -14,16 +14,23 @@
       if(!reg || reg.scope !== PHAM_VI) return thuLai();
       return reg.pushManager.getSubscription().then(function(moi){
         if(!moi) return thuLai(); // trang chat chưa đăng ký xong → chờ thêm
+        var t = the(); if(!t) return thuLai();
+        // Chắc chắn server đã ghi máy này (app Tin nhắn) rồi mới gỡ đăng ký của app chính → không bao giờ mất thông báo
+        var j = moi.toJSON();
+        return fetch(SB_URL + '/rest/v1/rpc/ht_dang_ky_push', { method:'POST', headers:{ 'Content-Type':'application/json', apikey:SB_KEY },
+          body: JSON.stringify({ p_token:t, p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth, p_thiet_bi:('(app Tin nhắn) ' + navigator.userAgent).slice(0,180) }) })
+        .then(function(r){ if(!r.ok) throw new Error('dang_ky'); })
+        .then(function(){
         try{ localStorage.setItem('bch_tb_app_chat', '1'); }catch(e){}
         return navigator.serviceWorker.getRegistration(GOC).then(function(goc){
           if(!goc || goc.scope !== GOC) return;
           return goc.pushManager.getSubscription().then(function(cu){
             if(!cu || cu.endpoint === moi.endpoint) return;
-            var t = the();
             var xoa = t ? fetch(SB_URL + '/rest/v1/rpc/ht_huy_push', { method:'POST', headers:{ 'Content-Type':'application/json', apikey:SB_KEY },
               body: JSON.stringify({ p_token:t, p_endpoint:cu.endpoint }) }) : Promise.resolve();
             return xoa.catch(function(){}).then(function(){ return cu.unsubscribe(); });
           });
+        });
         });
       });
     }).catch(thuLai);
