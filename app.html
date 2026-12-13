@@ -293,6 +293,10 @@ th.stk{position:sticky;z-index:3;}
 .ns-cuon{max-height:calc(100vh - 120px);overflow:auto;}
 #mt thead th{position:sticky;top:0;z-index:4;box-shadow:inset 0 -1px 0 #c3cee6;}
 #mt thead th.stk{z-index:6;}
+/* Đang nhập: chỉ hiện cột chức danh của bộ phận mình (bấm Xong thì hiện đủ lại) */
+#mt .ns-an-cot{display:none}
+#ns-cua-toi-bar{display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#e8f5e9;border:1.5px solid #2e7d32;border-radius:9px;padding:7px 10px;margin-bottom:6px;font-size:12.5px;font-weight:700;color:#1b5e20}
+#ns-cua-toi-bar button{background:#2e7d32;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
 th.s0{left:0;min-width:62px;background:#e3e9f5;}
 th.s1{left:62px;min-width:44px;background:#e3e9f5;}
 td{border:1px solid #ccc;padding:3px 2px;text-align:center;font-size:12px;color:#1a1a1a;}
@@ -586,6 +590,7 @@ td.s1{left:62px;min-width:44px;font-weight:600;background:#fff;font-size:11px;}
 #ns-bp-strip .bp-cell span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ns-bp-strip .bp-note{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;color:#888;margin-top:5px}
 </style>
+<div id="ns-cua-toi-bar"><span id="ns-cua-toi-txt"></span><button type="button" onclick="nsCuaToiTat()">✓ Xong, xem bảng đầy đủ</button></div>
 <div class="tbl-wrap ns-cuon" style="margin-bottom:10px;"><div class="tbl-outer"><table id="mt"></table></div></div>
 
 <div class="action-bar">
@@ -3717,6 +3722,7 @@ async function rpcDinhBienDV(tenHam, thamSo){
   }
 }
 var CFG_DUAN_OK=false, CFG_CD_OK=false, CFG_CA_OK=false, CFG_MAY_OK=false;
+var CD_BP={}; // {cd_<id>: bo_phan_id} — bộ phận của từng chức danh (gán ở Định biên)
 var PROJ_ALL={}, CA_ALL={}, CD_ALL={}, MAY_ALL={}; // mọi mục CÓ trong Quản lý chung / Định biên (kể cả đang ẩn) — dùng để dọn số mồ côi khi lưu // đã tải được cấu hình THẬT từ server chưa (khác dùng mặc định)
 async function taiDinhBienChucDanh(){
   try{
@@ -3726,6 +3732,7 @@ async function taiDinhBienChucDanh(){
       // Thứ tự cột báo cáo NS = thu_tu trên Định biên (đổi ↑↓ bên Định biên là nhảy theo)
       var list = r.data.slice().sort(function(a,b){ return (a.thu_tu||0)-(b.thu_tu||0); });
       CD_ALL={}; list.forEach(function(c){ CD_ALL['cd_'+c.id]=true; });
+      CD_BP={}; list.forEach(function(c){ if(c.bo_phan_id!=null) CD_BP['cd_'+c.id]=String(c.bo_phan_id); });
       COLS = list.filter(function(c){ return !c.an; }).map(function(c){ return {k:'cd_'+c.id, n:(c.ten_tat && c.ten_tat.trim()) ? c.ten_tat : c.ten}; });
     }
   }catch(e){ /* lỗi mạng/chưa chạy patch -> giữ nguyên COLS mặc định để trang vẫn chạy được */ }
@@ -4343,6 +4350,54 @@ setInterval(function(){
   if(!document.hidden && curUser && sc_ && sc_.classList.contains('active')) nsBpTai();
 }, 60000);
 
+/* ============ NHẬP CHỈ CỘT CỦA BỘ PHẬN MÌNH ============
+   Bình thường bảng hiện đầy đủ. Khi người đã được gán bộ phận bấm vào bảng để nhập,
+   chỉ còn các cột chức danh thuộc bộ phận đó; bấm "Xong" thì bảng hiện đầy đủ lại.
+   Người chưa gán bộ phận, hoặc bộ phận chưa có chức danh nào: giữ như cũ. */
+var nsCuaToiBat=false;
+function nsCuaToiCot(){ // danh sách cột (cd_<id>) của bộ phận mình đang có trong bảng; rỗng = không áp dụng
+  var bp=nsBpData&&nsBpData.cua_toi; if(bp==null||bp==='') return [];
+  bp=String(bp);
+  return COLS.filter(function(c){ return CD_BP[c.k]===bp; }).map(function(c){ return c.k; });
+}
+function nsCuaToiAp(){
+  var t=document.getElementById('mt'); if(!t) return;
+  var cua=nsCuaToiCot();
+  if(!isEdit||!cua.length) nsCuaToiBat=false;
+  t.querySelectorAll('.ns-an-cot').forEach(function(el){ el.classList.remove('ns-an-cot'); });
+  var bar=document.getElementById('ns-cua-toi-bar');
+  if(!nsCuaToiBat){ if(bar) bar.style.display='none'; return; }
+  var an=function(id){ var el=document.getElementById(id); if(el) el.classList.add('ns-an-cot'); };
+  var bids=TYPES.map(function(x){ return 'b'+x; }).concat(['bt']);
+  COLS.forEach(function(c){
+    if(cua.indexOf(c.k)>=0) return;
+    an('dbn_th_'+c.k);
+    t.querySelectorAll('input[data-col="'+c.k+'"]').forEach(function(i){ if(i.parentNode) i.parentNode.classList.add('ns-an-cot'); });
+    projects.forEach(function(p){ an('rs_'+p+'_'+c.k); });
+    bids.forEach(function(b){ an('b_'+b+'_'+c.k); });
+    an('dbn_db_'+c.k); an('dbn_cl_'+c.k); an('dbn_tl_'+c.k);
+  });
+  if(bar){
+    var b=(nsBpData.bo_phan||[]).find(function(x){ return String(x.id)===String(nsBpData.cua_toi); });
+    document.getElementById('ns-cua-toi-txt').textContent='✏️ Đang nhập phần của bộ phận '+(b?b.ten:'của bạn')+' (chỉ hiện cột của bạn)';
+    bar.style.display='flex';
+  }
+}
+function nsCuaToiTat(){ nsCuaToiBat=false; nsCuaToiAp(); }
+(function(){
+  var t=document.getElementById('mt'); if(!t) return;
+  var bat=function(e){
+    if(nsCuaToiBat||!isEdit) return;
+    var cua=nsCuaToiCot(); if(!cua.length) return;
+    // bấm vào ô của cột bộ phận khác: không cho ô đó nhận con trỏ (cột sẽ ẩn ngay)
+    var i=e.target&&e.target.closest&&e.target.closest('input[data-col]');
+    if(i && cua.indexOf(i.getAttribute('data-col'))<0){ e.preventDefault(); if(document.activeElement===i) i.blur(); }
+    nsCuaToiBat=true; nsCuaToiAp();
+  };
+  t.addEventListener('pointerdown',bat,true);
+  t.addEventListener('focusin',bat,true);
+})();
+
 function fmtN(v){return v===0?'-':(v<10?'0'+v:String(v));}
 
 function safeEvalCongThuc(str){
@@ -4705,6 +4760,7 @@ function renderTable(){
   document.getElementById('mt').innerHTML=h;
   calcTotals();
   renderCharts();
+  nsCuaToiAp();
 }
 
 function calcTotals(){
