@@ -479,6 +479,12 @@ function ketNoiRealtime(){
         if(payload && payload.tu && payload.tu!==toi.id){ const h=dsHt.find(x=>x.id===payload.ht); if(!h || !h.tat_tb) amTinNhan(); }
         clearTimeout(treDs); treDs=setTimeout(taiDanhSach, 400);
         if(htMo && payload && payload.ht===htMo.id){ clearTimeout(treTin); treTin=setTimeout(taiTinMoi, 150); delete nguoiSoan[payload.tu]; veDangSoan(); }
+        if(htMo && payload && payload.ht===htMo.id && htMo.loai==='nhom'){ clearTimeout(treTt); treTt=setTimeout(taiThongTin, 500); } // nhóm: cập nhật thành viên / vai trò / cài đặt
+      })
+      .on('broadcast', {event:'giai_tan'}, ({payload})=>{
+        if(!payload) return;
+        if(htMo && payload.ht===htMo.id){ dongHop(); dongChat(); if(payload.tu!==toi.id) toast('Nhóm "'+(payload.ten||'')+'" đã bị giải tán'); }
+        clearTimeout(treDs); treDs=setTimeout(taiDanhSach, 400);
       })
       .on('broadcast', {event:'sua'}, ({payload})=>{
         clearTimeout(treDs); treDs=setTimeout(taiDanhSach, 400);
@@ -636,10 +642,14 @@ function veTieuDe(){
   const rieng=htMo.loai==='rieng';
   document.getElementById('nutGoi').style.display=rieng?'':'none';
   document.getElementById('nutVideo').style.display=rieng?'':'none';
+  capNhatKhoaGui();
 }
 async function taiThongTin(){
   if(!htMo) return;
   const id=htMo.id, r=await rpc('ht_thong_tin',{p_ht:id});
+  if(r.error && htMo && htMo.id===id && htMo.loai==='nhom' && /KHONG_PHAI_THANH_VIEN/.test(r.error.message||'')){ // bị mời ra / nhóm đã giải tán
+    dongHop(); dongChat(); toast('Bạn không còn là thành viên của nhóm này'); taiDanhSach(); return;
+  }
   if(r.error || !htMo || htMo.id!==id) return;
   ttMo=r.data;
   if(htMo.loai!==ttMo.loai){ htMo.loai=ttMo.loai; }
@@ -839,7 +849,7 @@ function saoChep(id){
 async function ghimTin(id){
   dongMenu();
   const r=await rpc('ht_ghim',{p_ht:htMo.id, p_tin:id});
-  if(r.error){ toast('Không ghim được'); return; }
+  if(r.error){ toast(/KHONG_DU_QUYEN/.test(r.error.message||'')?'Chỉ trưởng/phó nhóm được ghim tin nhắn':'Không ghim được'); return; }
   toast(id?'Đã ghim tin nhắn':'Đã bỏ ghim'); taiThongTin();
 }
 async function thuHoi(id){
@@ -1535,29 +1545,99 @@ async function taoNhom(){
   dongHop(); await taiDanhSach(); moHt(r.data);
 }
 
-/* ---------- thông tin hội thoại: thành viên, đổi tên, tắt thông báo, rời / xoá ---------- */
+/* ---------- thông tin hội thoại / nhóm (giống Zalo): Trưởng nhóm · Phó nhóm · Thành viên ---------- */
+const CD_NHOM=[['doi_ten','Đổi tên nhóm'],['ghim','Ghim tin nhắn'],['them_tv','Thêm thành viên'],['gui_tin','Gửi tin nhắn']];
+function vaiTro(id){ const t=((ttMo&&ttMo.thanh_vien)||[]).find(x=>x.id===id); return t?t.vai_tro:null; }
+function laQtv(){ const v=vaiTro(toi.id); return v==='truong'||v==='pho'; }
+function duocNhom(khoa){ return laQtv() || !((ttMo&&ttMo.cai_dat)||{})[khoa]; }
+function tenVaiTro(v){ return v==='truong'?'🔑 Trưởng nhóm':v==='pho'?'🔑 Phó nhóm':''; }
+function dichLoi(m){
+  m=m||'';
+  if(/Could not find the function/i.test(m)) return 'Máy chủ chưa cập nhật chức năng nhóm (cần chạy sql/chat-9-nhom.sql)';
+  if(/CHI_TRUONG_NHOM/.test(m)) return 'Chỉ trưởng nhóm làm được việc này';
+  if(/KHONG_DU_QUYEN/.test(m)) return 'Bạn không có quyền làm việc này';
+  if(/NHOM_KHONG_CON/.test(m)) return 'Nhóm không còn tồn tại';
+  if(/KHONG_PHAI_THANH_VIEN/.test(m)) return 'Bạn không còn là thành viên nhóm';
+  if(/CHI_TRUONG_PHO_DUOC_GUI/.test(m)) return 'Chỉ trưởng/phó nhóm được gửi tin';
+  if(/TEN_RONG/.test(m)) return 'Tên nhóm không được để trống';
+  return m;
+}
+// Nhóm bật "chỉ trưởng/phó được gửi tin" → thành viên thường thấy dòng thông báo thay cho ô soạn tin
+function capNhatKhoaGui(){
+  const o=document.querySelector('#soan .o-soan'); if(!o) return;
+  let k=document.getElementById('khoaGui');
+  if(!k){ k=document.createElement('div'); k.id='khoaGui'; k.style.cssText='display:none;padding:10px;text-align:center;color:var(--mo);font-size:13.5px'; k.textContent='Chỉ trưởng nhóm và phó nhóm được gửi tin nhắn vào nhóm này'; o.parentNode.insertBefore(k,o); }
+  const khoa=!!(htMo && htMo.loai==='nhom' && ttMo && !duocNhom('gui_tin'));
+  k.style.display=khoa?'':'none'; o.style.display=khoa?'none':'';
+}
 function moThongTin(){
   if(!htMo || !ttMo) return;
   const nhom=htMo.loai==='nhom', tvs=ttMo.thanh_vien||[];
-  const laTruong=!!tvs.find(t=>t.id===toi.id && t.vai_tro==='truong');
+  const vt=vaiTro(toi.id), laTruong=vt==='truong', cd=ttMo.cai_dat||{};
   let h='';
   if(nhom){
-    h+='<div class="dsmuc">Tên nhóm</div><div style="display:flex;gap:6px"><input class="oin" id="ttTen" value="'+esc(ttMo.ten||'')+'" maxlength="100"><button class="nut" style="margin-bottom:8px" onclick="doiTenNhom()">Lưu</button></div>';
+    if(duocNhom('doi_ten')) h+='<div class="dsmuc">Tên nhóm</div><div style="display:flex;gap:6px"><input class="oin" id="ttTen" value="'+esc(ttMo.ten||'')+'" maxlength="100"><button class="nut" style="margin-bottom:8px" onclick="doiTenNhom()">Lưu</button></div>';
+    else h+='<div class="dsmuc">Tên nhóm</div><div style="font-weight:600;margin-bottom:8px">'+esc(ttMo.ten||'')+'</div>';
   }
   h+='<label class="ng"><div class="gx"><div class="t1">Tắt thông báo</div><div class="t2">Không nhận thông báo đẩy của hội thoại này</div></div><input type="checkbox" '+(htMo.tat_tb?'checked':'')+' onchange="tatTb(this.checked)"></label>';
   if(nhom){
-    h+='<div class="dsmuc">Thành viên ('+tvs.length+')</div><button class="nut c" style="width:100%;margin-bottom:6px" onclick="moThemTv()">+ Thêm thành viên</button>';
-    h+=tvs.map(t=>'<div class="ng">'+avatar(t.id,t.ten,'',laOnline(t.online_luc))+'<div class="gx"><div class="t1">'+esc(t.ten)+(t.id===toi.id?' (Bạn)':'')+'</div><div class="t2">'+(t.vai_tro==='truong'?'🔑 Trưởng nhóm · ':'')+esc(t.chuc_vu||'')+'</div></div>'
-      +(laTruong && t.id!==toi.id?'<button class="nut d" style="padding:5px 10px;font-size:12px" onclick="moiRa('+t.id+')">Mời ra</button>':'')
-      +(t.id!==toi.id?'<button class="nut" style="padding:5px 10px;font-size:12px" onclick="nhanRieng('+t.id+')">Nhắn</button>':'')+'</div>').join('');
+    h+='<div class="dsmuc">Thành viên ('+tvs.length+')</div>';
+    if(duocNhom('them_tv')) h+='<button class="nut c" style="width:100%;margin-bottom:6px" onclick="moThemTv()">+ Thêm thành viên</button>';
+    h+=tvs.map(t=>'<div class="ng">'+avatar(t.id,t.ten,'',laOnline(t.online_luc))+'<div class="gx"><div class="t1">'+esc(t.ten)+(t.id===toi.id?' (Bạn)':'')+'</div><div class="t2">'+[tenVaiTro(t.vai_tro),esc(t.chuc_vu||'')].filter(Boolean).join(' · ')+'</div></div>'
+      +(t.id!==toi.id?'<button class="nut" style="padding:5px 12px;font-size:15px;line-height:1" onclick="moMenuTv('+t.id+')" title="Tuỳ chọn">⋯</button>':'')+'</div>').join('');
+    if(laQtv()){
+      h+='<div class="dsmuc">Cài đặt nhóm — chỉ trưởng/phó nhóm được:</div>';
+      h+=CD_NHOM.map(([k,ten])=>'<label class="ng"><div class="gx"><div class="t1">'+ten+'</div></div><input type="checkbox" '+(cd[k]?'checked':'')+' onchange="doiCaiDatNhom(\''+k+'\',this.checked,this)"></label>').join('');
+    }
   }
   moHop(nhom?'Thông tin nhóm':'Thông tin hội thoại', h,
-    (nhom?'<button class="nut d" onclick="roiNhom()">Rời nhóm</button>':'')+'<button class="nut d" onclick="xoaHt()">Xoá hội thoại</button>');
+    nhom ? '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;width:100%">'
+           +'<button class="nut d" onclick="xoaHt()">Xoá hội thoại</button><button class="nut d" onclick="roiNhom()">Rời nhóm</button>'
+           +(laTruong?'<button class="nut d" style="background:var(--do);color:#fff" onclick="giaiTanNhom()">Giải tán nhóm</button>':'')+'</div>'
+         : '<button class="nut d" onclick="xoaHt()">Xoá hội thoại</button>');
+}
+// Menu cho từng thành viên: Nhắn tin · Bổ nhiệm/Bỏ phó nhóm · Chuyển quyền trưởng nhóm · Mời ra khỏi nhóm
+function moMenuTv(id){
+  const t=(ttMo.thanh_vien||[]).find(x=>x.id===id); if(!t) return;
+  const toiVt=vaiTro(toi.id), laTruong=toiVt==='truong';
+  const muc=(txt,fn,do_)=>'<div class="ng" style="padding:11px 6px'+(do_?';color:var(--do)':'')+'" onclick="'+fn+'"><div class="gx"><div class="t1"'+(do_?' style="color:var(--do)"':'')+'>'+txt+'</div></div></div>';
+  let h='<div class="ng" style="cursor:default">'+avatar(t.id,t.ten,'',laOnline(t.online_luc))+'<div class="gx"><div class="t1">'+esc(t.ten)+'</div><div class="t2">'+[tenVaiTro(t.vai_tro)||'Thành viên',esc(t.chuc_vu||'')].filter(Boolean).join(' · ')+'</div></div></div>';
+  h+=muc('💬 Nhắn tin riêng','nhanRieng('+id+')');
+  if(laTruong && t.vai_tro==='tv') h+=muc('⭐ Bổ nhiệm làm phó nhóm','datVaiTro('+id+',\'pho\')');
+  if(laTruong && t.vai_tro==='pho') h+=muc('✖ Bỏ quyền phó nhóm','datVaiTro('+id+',\'tv\')');
+  if(laTruong) h+=muc('🔑 Chuyển quyền trưởng nhóm','chuyenTruong('+id+')');
+  if(laTruong || (toiVt==='pho' && t.vai_tro==='tv')) h+=muc('Mời ra khỏi nhóm','moiRa('+id+')',true);
+  moHop('Thành viên', h, '<button class="nut" onclick="moThongTin()">Quay lại</button>');
+}
+async function datVaiTro(id, v){
+  const r=await rpc('ht_dat_vai_tro',{p_ht:htMo.id, p_emp:id, p_vai_tro:v});
+  if(r.error){ toast('❌ '+dichLoi(r.error.message)); return; }
+  toast(v==='pho'?'✓ Đã bổ nhiệm phó nhóm':'✓ Đã bỏ quyền phó nhóm'); await taiThongTin(); moThongTin();
+}
+async function chuyenTruong(id, roiLuon){
+  const t=(ttMo.thanh_vien||[]).find(x=>x.id===id);
+  if(!roiLuon && !confirm('Chuyển quyền trưởng nhóm cho '+(t?t.ten:'')+'? Bạn sẽ trở thành thành viên thường.')) return;
+  const r=await rpc('ht_chuyen_truong',{p_ht:htMo.id, p_emp:id});
+  if(r.error && roiLuon && /Could not find the function/i.test(r.error.message||'')) return true; // máy chủ cũ: rời nhóm tự giao quyền
+  if(r.error){ toast('❌ '+dichLoi(r.error.message)); return false; }
+  if(roiLuon) return true;
+  toast('✓ Đã chuyển quyền trưởng nhóm'); await taiThongTin(); moThongTin();
+}
+async function doiCaiDatNhom(k, bat, el){
+  const r=await rpc('ht_cai_dat_nhom',{p_ht:htMo.id, p_khoa:k, p_chi_qtv:bat});
+  if(r.error){ toast('❌ '+dichLoi(r.error.message)); if(el) el.checked=!bat; return; }
+  toast('✓ Đã lưu cài đặt nhóm'); await taiThongTin();
+}
+async function giaiTanNhom(){
+  if(!confirm('Giải tán nhóm "'+(ttMo.ten||'')+'"?\n\nMọi thành viên sẽ bị mời ra và toàn bộ tin nhắn của nhóm bị xoá vĩnh viễn. Không thể khôi phục.')) return;
+  const r=await rpc('ht_giai_tan_nhom',{p_ht:htMo.id});
+  if(r.error){ toast('❌ '+dichLoi(r.error.message)); return; }
+  dongHop(); dongChat(); toast('✓ Đã giải tán nhóm'); taiDanhSach();
 }
 async function doiTenNhom(){
   const ten=document.getElementById('ttTen').value.trim(); if(!ten) return;
   const r=await rpc('ht_doi_ten_nhom',{p_ht:htMo.id, p_ten:ten});
-  if(r.error){ toast('❌ '+r.error.message); return; }
+  if(r.error){ toast('❌ '+dichLoi(r.error.message)); return; }
   toast('✓ Đã đổi tên nhóm'); dongHop(); taiThongTin(); taiDanhSach();
 }
 async function tatTb(tat){
@@ -1573,21 +1653,38 @@ async function moThemTv(){
 }
 async function themTv(){
   const r=await rpc('ht_them_tv',{p_ht:htThemTv, p_thanh_vien:Object.keys(chonNguoi).map(Number)});
-  if(r.error){ toast('❌ '+r.error.message); return; }
+  if(r.error){ toast('❌ '+dichLoi(r.error.message)); return; }
   dongHop(); toast('✓ Đã thêm'); taiThongTin();
 }
 async function moiRa(id){
   const t=(ttMo.thanh_vien||[]).find(x=>x.id===id);
   if(!confirm('Mời '+(t?t.ten:'')+' ra khỏi nhóm?')) return;
   const r=await rpc('ht_xoa_tv',{p_ht:htMo.id, p_emp:id});
-  if(r.error){ toast('❌ '+r.error.message); return; }
+  if(r.error){ toast('❌ '+dichLoi(r.error.message)); return; }
   dongHop(); taiThongTin();
 }
+// Rời nhóm. Trưởng nhóm phải chọn người nhận quyền trưởng nhóm trước (như Zalo).
 async function roiNhom(){
-  if(!confirm('Rời khỏi nhóm này? Bạn sẽ không xem được tin nhắn của nhóm nữa.')) return;
+  const tvs=ttMo.thanh_vien||[], khac=tvs.filter(t=>t.id!==toi.id);
+  if(vaiTro(toi.id)==='truong' && khac.length){
+    moHop('Chọn trưởng nhóm mới', '<div class="t2" style="margin-bottom:8px;color:var(--mo);font-size:13px">Bạn là trưởng nhóm. Hãy chọn người nhận quyền trưởng nhóm trước khi rời.</div>'
+      +khac.map(t=>'<div class="ng" onclick="roiNhomGiaoCho('+t.id+')">'+avatar(t.id,t.ten,'',laOnline(t.online_luc))+'<div class="gx"><div class="t1">'+esc(t.ten)+'</div><div class="t2">'+[tenVaiTro(t.vai_tro),esc(t.chuc_vu||'')].filter(Boolean).join(' · ')+'</div></div></div>').join(''),
+      '<button class="nut" onclick="moThongTin()">Quay lại</button>');
+    return;
+  }
+  if(!confirm(khac.length?'Rời khỏi nhóm này? Bạn sẽ không xem được tin nhắn của nhóm nữa.':'Bạn là thành viên cuối cùng. Rời nhóm sẽ xoá nhóm này. Tiếp tục?')) return;
+  await roiNhomThat();
+}
+async function roiNhomGiaoCho(id){
+  const t=(ttMo.thanh_vien||[]).find(x=>x.id===id);
+  if(!confirm('Giao quyền trưởng nhóm cho '+(t?t.ten:'')+' và rời nhóm?')) return;
+  if(!(await chuyenTruong(id, true))) return;
+  await roiNhomThat();
+}
+async function roiNhomThat(){
   const r=await rpc('ht_xoa_tv',{p_ht:htMo.id, p_emp:toi.id});
-  if(r.error){ toast('❌ '+r.error.message); return; }
-  dongHop(); dongChat(); taiDanhSach();
+  if(r.error){ toast('❌ '+dichLoi(r.error.message)); return; }
+  dongHop(); dongChat(); toast('Đã rời nhóm'); taiDanhSach();
 }
 async function xoaHt(){
   if(!confirm('Xoá hội thoại khỏi danh sách của bạn? (Người khác vẫn giữ tin nhắn. Có tin mới hội thoại sẽ hiện lại.)')) return;
