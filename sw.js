@@ -130,7 +130,7 @@ self.addEventListener('notificationclick', function(e){
     e.waitUntil(goiRpc('ht_tra_loi_goi', { p_goi:d.goi, p_nghe:false }));
     return;
   }
-  if(d.goi){ goiXong[d.goi] = 1; e.waitUntil(moCuocGoi(d, e.action === 'nghe')); return; }
+  if(d.goi){ goiXong[d.goi] = 1; e.waitUntil(moCuocGoi(d, true)); return; }
   var targetUrl = new URL((e.notification.data && e.notification.data.url) || './chat.html', self.registration.scope).href;
   e.waitUntil(
     self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(list){
@@ -147,7 +147,7 @@ self.addEventListener('notificationclick', function(e){
 
 // Bấm thông báo cuộc gọi đến (giống Zalo):
 //  - bấm nút "Nghe" → mở app và BẮT MÁY LUÔN (không phải bấm Nghe lần nữa)
-//  - bấm vào thông báo → mở app, hiện màn hình đổ chuông để chọn Nghe / Từ chối
+//  - bấm vào chính thông báo cũng NGHE LUÔN (iPhone không có nút Nghe; muốn từ chối thì bấm nút Từ chối hoặc vuốt bỏ)
 // App đang mở sẵn → dùng luôn cửa sổ đó (trang chủ thì bung khung chat nổi), không mở thêm cửa sổ mới.
 function moCuocGoi(d, nghe){
   var url = new URL(d.url || ('./chat.html#goi=' + d.goi), self.registration.scope);
