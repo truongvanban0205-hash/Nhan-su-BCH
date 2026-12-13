@@ -121,6 +121,7 @@
     try{
       var r = await sb.rpc('ht_tong_chua_doc', { p_token: t });
       var el = document.getElementById('cn-so');
+      try{ if(navigator.setAppBadge && !r.error){ if(r.data > 0) navigator.setAppBadge(r.data).catch(function(){}); else navigator.clearAppBadge().catch(function(){}); } }catch(e){} // số trên biểu tượng app
       if(r.error || !r.data){ el.style.display = 'none'; return; }
       el.textContent = r.data > 99 ? '99+' : r.data; el.style.display = 'flex';
     }catch(e){}

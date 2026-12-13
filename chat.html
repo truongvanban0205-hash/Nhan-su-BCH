@@ -548,6 +548,7 @@ async function taiDanhSach(){
   const r = await rpc('ht_danh_sach');
   if(r.error) return;
   dsHt = r.data || [];
+  datSoTrenIcon(dsHt.reduce((t,h)=>t+(h.tat_tb?0:(h.chua_doc||0)),0));
   try{ localStorage.setItem('bch_ht_tat_tb', JSON.stringify(dsHt.filter(h=>h.tat_tb).map(h=>h.id))); }catch(e){} // để trang chủ biết hội thoại nào không kêu tiếng tin nhắn
   if(htMo){ const m=dsHt.find(x=>x.id===htMo.id); if(m){ htMo=m; veTieuDe(); } }
   veDanhSach();
@@ -712,7 +713,18 @@ function danhDauDaXem(){
   const cuoi=tinMo[tinMo.length-1].id;
   if(cuoi<=daBaoXem && htMo.chua_doc===0) return;
   daBaoXem=cuoi;
-  rpc('ht_da_xem',{p_ht:htMo.id, p_tin:cuoi}).then(()=>{ if(htMo){ htMo.chua_doc=0; veDanhSach(); } baoCha('chua_doc'); });
+  const htId=htMo.id;
+  rpc('ht_da_xem',{p_ht:htId, p_tin:cuoi}).then(()=>{ if(htMo){ htMo.chua_doc=0; veDanhSach(); } baoCha('chua_doc'); });
+  goThongBaoHt(htId);
+}
+// Đã đọc hội thoại → gỡ thông báo tin nhắn của hội thoại đó khỏi thanh thông báo (giống Zalo)
+function goThongBaoHt(id){
+  if(!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.ready.then(reg=>reg.getNotifications({tag:'ht-'+id})).then(ds=>ds.forEach(n=>n.close())).catch(()=>{});
+}
+// Số tin chưa đọc hiện trên biểu tượng app ở màn hình chính (app đã cài; Android/iPhone/máy tính hỗ trợ)
+function datSoTrenIcon(n){
+  try{ if(!navigator.setAppBadge) return; if(n>0) navigator.setAppBadge(n).catch(()=>{}); else navigator.clearAppBadge().catch(()=>{}); }catch(e){}
 }
 // nội dung chữ: escape → link → @nhắc tên
 function veNoiDung(s, m){
@@ -1325,20 +1337,29 @@ async function taoKetNoi(){
     if(pc.connectionState==='connected' && !GOI.batDau){
       GOI.batDau=Date.now(); dungChuong(); document.getElementById('goi').classList.remove('do-chuong');
       try{ if(navigator.vibrate) navigator.vibrate(80); }catch(e){} // rung nhẹ khi 2 máy nối được (giống Zalo)
-      GOI.dongHo=setInterval(()=>{ const s=Math.floor((Date.now()-GOI.batDau)/1000); document.getElementById('goiTt').textContent=p2(Math.floor(s/60))+':'+p2(s%60); },1000);
+      GOI.dongHo=setInterval(()=>{ if(!GOI) return; const s=Math.floor((Date.now()-GOI.batDau)/1000); document.getElementById('goiTt').textContent=GOI.matSong?'Mất kết nối, đang nối lại...':p2(Math.floor(s/60))+':'+p2(s%60); },1000);
       veGoi('00:00', nutDangGoi());
     }
-    if(pc.connectionState==='failed') ketThucGoi(true, 'Không nối được cuộc gọi: mạng đang chặn kết nối trực tiếp. Cần bật máy chủ chuyển tiếp (TURN).');
-    // mất sóng giữa chừng: chờ 10 giây xem có nối lại được không
-    if(pc.connectionState==='disconnected' && GOI.batDau){
-      document.getElementById('goiTt').textContent='Mất kết nối, đang thử lại...';
-      clearTimeout(GOI.matSong); GOI.matSong=setTimeout(()=>{ if(GOI && GOI.pc && GOI.pc.connectionState!=='connected') ketThucGoi(true, 'Cuộc gọi bị ngắt do mạng yếu'); }, 10000);
+    if(pc.connectionState==='connected' && GOI.batDau){ clearTimeout(GOI.matSong); GOI.matSong=null; clearTimeout(GOI.henNoiLai); GOI.daNoiLai=0; document.getElementById('goiNut').innerHTML=nutDangGoi(); } // nối lại được sau khi mất sóng
+    if(pc.connectionState==='failed' && !GOI.batDau) ketThucGoi(true, 'Không nối được cuộc gọi: mạng đang chặn kết nối trực tiếp. Cần bật máy chủ chuyển tiếp (TURN).');
+    // mất sóng / đổi mạng (Wi-Fi ↔ 4G) giữa chừng: tự nối lại (ICE restart), tối đa 15 giây rồi mới ngắt
+    if((pc.connectionState==='disconnected' || pc.connectionState==='failed') && GOI.batDau){
+      document.getElementById('goiTt').textContent='Mất kết nối, đang nối lại...';
+      clearTimeout(GOI.henNoiLai); GOI.henNoiLai=setTimeout(noiLaiGoi, pc.connectionState==='failed'?0:2000);
+      if(!GOI.matSong) GOI.matSong=setTimeout(()=>{ if(GOI && GOI.pc && GOI.pc.connectionState!=='connected') ketThucGoi(true, 'Cuộc gọi bị ngắt do mạng yếu'); }, 15000);
     }
   };
   pc.oniceconnectionstatechange=()=>{ // hiện tiến trình để biết kẹt ở đâu
     if(GOI && !GOI.batDau){ const t={checking:'Đang kết nối...', failed:'Không nối được'}[pc.iceConnectionState]; if(t) document.getElementById('goiTt').textContent=t; }
   };
   return pc;
+}
+// Người gọi tạo lời mời kết nối mới (iceRestart) để 2 máy tìm lại đường đi khi mạng đổi; người nghe thì nhờ người gọi làm
+async function noiLaiGoi(){
+  if(!GOI || !GOI.pc || GOI.pc.connectionState==='connected' || GOI.pc.signalingState!=='stable') return;
+  if(!GOI.laNguoiGoi){ guiKenh('xin_noi_lai'); return; }
+  if((GOI.daNoiLai=(GOI.daNoiLai||0)+1)>4) return;
+  try{ const o=await GOI.pc.createOffer({iceRestart:true}); await GOI.pc.setLocalDescription(o); guiKenh('offer_lai',{sdp:GOI.pc.localDescription.toJSON()}); }catch(e){}
 }
 function moKenhGoi(){
   return new Promise(ok=>{
@@ -1370,6 +1391,15 @@ function moKenhGoi(){
         else GOI.iceCho.push(payload.c);
       })
       .on('broadcast',{event:'ket_thuc'}, ()=>{ ketThucGoi(false, 'Cuộc gọi đã kết thúc'); })
+      .on('broadcast',{event:'xin_noi_lai'}, ()=>{ if(GOI && GOI.laNguoiGoi && GOI.batDau) noiLaiGoi(); })
+      .on('broadcast',{event:'offer_lai'}, async ({payload})=>{ // người nghe: nhận lời mời nối lại
+        if(!GOI || GOI.laNguoiGoi || !GOI.pc) return;
+        try{ await GOI.pc.setRemoteDescription(payload.sdp); const a=await GOI.pc.createAnswer(); await GOI.pc.setLocalDescription(a); guiKenh('answer_lai',{sdp:GOI.pc.localDescription.toJSON()}); }catch(e){}
+      })
+      .on('broadcast',{event:'answer_lai'}, async ({payload})=>{
+        if(!GOI || !GOI.laNguoiGoi || !GOI.pc || GOI.pc.signalingState!=='have-local-offer') return;
+        try{ await GOI.pc.setRemoteDescription(payload.sdp); }catch(e){}
+      })
       .on('broadcast',{event:'do_chuong'}, ()=>{ // máy người nhận đã đổ chuông → "Đang đổ chuông..." (chưa tới máy thì vẫn "Đang gọi...")
         if(GOI && GOI.laNguoiGoi && !GOI.batDau && !GOI.daBatMay) document.getElementById('goiTt').textContent='Đang đổ chuông...';
       })
@@ -1519,7 +1549,7 @@ function donGoi(){
   dungChuong();
   if(!GOI) return;
   dongThongBaoGoi(GOI.id);
-  clearTimeout(GOI.het); clearTimeout(GOI.matSong); clearInterval(GOI.dongHo); clearInterval(GOI.sanSang); clearInterval(GOI.hoi);
+  clearTimeout(GOI.het); clearTimeout(GOI.matSong); clearInterval(GOI.dongHo); clearInterval(GOI.sanSang); clearInterval(GOI.hoi); clearTimeout(GOI.henNoiLai);
   if(GOI.pc){ try{ GOI.pc.close(); }catch(e){} }
   if(GOI.local) GOI.local.getTracks().forEach(t=>t.stop());
   if(GOI.ch){ try{ sc.removeChannel(GOI.ch); }catch(e){} }
