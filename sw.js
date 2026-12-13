@@ -91,17 +91,29 @@ function goiRpc(ten, p){
       .then(function(r){ clearTimeout(hen); return r.ok ? r.json() : null; }).catch(function(){ clearTimeout(hen); return null; });
   });
 }
+// Trang app báo "cuộc gọi này đã xong" (đã từ chối / đã nghe / đã tắt) → ngừng đổ chuông ngay, không chờ hỏi server
+var goiXong = {};
+function danhDauGoiXong(id){
+  if(!id) return Promise.resolve();
+  goiXong[id] = 1;
+  return self.registration.getNotifications({ tag:'goi-' + id }).then(function(ds){ ds.forEach(function(n){ n.close(); }); }).catch(function(){});
+}
+self.addEventListener('message', function(e){
+  if(e.data && e.data.bch_goi_xong) e.waitUntil(danhDauGoiXong(Number(e.data.bch_goi_xong)));
+});
 function doChuongLap(title, tb){
   var id = tb.data.goi, lan = 0;
   return new Promise(function(xong){
     function vong(){
-      if(++lan > 8) return xong();
+      if(++lan > 8 || goiXong[id]) return xong();
       setTimeout(function(){
+        if(goiXong[id]) return xong();
         goiRpc('ht_xem_goi', { p_goi:id }).then(function(g){
           if(g && g.trang_thai !== 'do_chuong'){ // đã nghe / từ chối / nhỡ → bỏ thông báo đổ chuông (mất mạng → chưa biết, cứ đổ tiếp)
             self.registration.getNotifications({ tag:tb.tag }).then(function(ds){ ds.forEach(function(n){ n.close(); }); });
             return xong();
           }
+          if(goiXong[id]) return xong(); // vừa từ chối / nghe trong lúc đang hỏi server
           self.registration.showNotification(title, tb).then(vong, vong);
         });
       }, 5000);
@@ -114,10 +126,11 @@ self.addEventListener('notificationclick', function(e){
   e.notification.close();
   var d = e.notification.data || {};
   if(e.action === 'tu_choi' && d.goi){ // từ chối ngay trên thông báo, không cần mở app
+    goiXong[d.goi] = 1;
     e.waitUntil(goiRpc('ht_tra_loi_goi', { p_goi:d.goi, p_nghe:false }));
     return;
   }
-  if(d.goi){ e.waitUntil(moCuocGoi(d, e.action === 'nghe')); return; }
+  if(d.goi){ goiXong[d.goi] = 1; e.waitUntil(moCuocGoi(d, e.action === 'nghe')); return; }
   var targetUrl = new URL((e.notification.data && e.notification.data.url) || './chat.html', self.registration.scope).href;
   e.waitUntil(
     self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(list){

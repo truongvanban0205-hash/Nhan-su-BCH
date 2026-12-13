@@ -140,7 +140,7 @@
     }catch(e){}
   }
 
-  var dangDo = null, chuong = null, AC = null;
+  var dangDo = null, chuong = null, AC = null, hoiGoi = null;
   ['pointerdown', 'keydown', 'touchstart'].forEach(function(ev){
     document.addEventListener(ev, function(){ try{ if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume(); }catch(e){} }, { passive: true });
   });
@@ -173,9 +173,24 @@
       try{ if(navigator.vibrate) navigator.vibrate([700, 400, 700]); }catch(e){}
     };
     keu(); chuong = setInterval(keu, 2500);
+    // hỏi lại server mỗi 3 giây: người gọi đã tắt / đã nghe-từ chối trên máy khác → ngừng đổ chuông
+    hoiGoi = setInterval(function(){
+      if(!dangDo || dangDo.id !== g.id) return;
+      sb.rpc('ht_xem_goi', { p_token: the(), p_goi: g.id }).then(function(r){
+        if(r && !r.error && r.data && r.data.trang_thai !== 'do_chuong' && dangDo && dangDo.id === g.id) dongGoi();
+      }, function(){});
+    }, 3000);
     setTimeout(function(){ if(dangDo && dangDo.id === g.id) dongGoi(); }, 60000);
   }
   function dongGoi(){
+    if(dangDo){ // tắt luôn thông báo đổ chuông của máy + báo service worker ngừng kêu lặp lại
+      var id = dangDo.id;
+      if('serviceWorker' in navigator) navigator.serviceWorker.ready.then(function(reg){
+        if(reg.active) reg.active.postMessage({ bch_goi_xong: id });
+        return reg.getNotifications({ tag: 'goi-' + id });
+      }).then(function(ds){ (ds || []).forEach(function(n){ n.close(); }); }).catch(function(){});
+    }
+    if(hoiGoi){ clearInterval(hoiGoi); hoiGoi = null; }
     dangDo = null;
     if(chuong){ clearInterval(chuong); chuong = null; }
     try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){}
@@ -190,6 +205,15 @@
     });
     if(navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages();
   }
+  // Lưu thẻ phiên cho service worker (giống trang chat) → thông báo cuộc gọi biết khi nào ngừng đổ chuông, nút Từ chối chạy được
+  (function(){
+    var t = the(); if(!t || !window.indexedDB) return;
+    try{
+      var rq = indexedDB.open('bch-chat', 1);
+      rq.onupgradeneeded = function(){ rq.result.createObjectStore('kv'); };
+      rq.onsuccess = function(){ try{ rq.result.transaction('kv', 'readwrite').objectStore('kv').put(t, 'token'); }catch(e){} };
+    }catch(e){}
+  })();
   demChuaDoc(); nghe();
   setInterval(function(){ if(!document.hidden) demChuaDoc(); }, 60000);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) demChuaDoc(); });
