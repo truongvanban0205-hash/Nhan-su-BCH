@@ -1189,6 +1189,8 @@ function moHuongDan(){
   let h='<div class="dsmuc">Thông báo trên máy này</div>'
     +(bat?'<div style="color:#2f9e44;font-weight:600;margin-bottom:8px">✓ Đã bật. Bạn sẽ nhận tin nhắn và cuộc gọi kể cả khi đóng app.</div>'
          :'<button class="nut c" style="width:100%;margin-bottom:8px" onclick="dangKyPush().then(ok=>{if(ok)dongHop()})">🔔 Bật thông báo</button>')
+    +(window.BCH_APP_CHAT?'':'<div class="dsmuc">💬 App Tin nhắn riêng</div><a class="nut c" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" href="tin-nhan/" target="_blank" rel="noopener">Mở trang cài app Tin nhắn</a>'
+      +'<div style="font-size:12.5px;color:var(--mo);line-height:1.6;margin-bottom:8px">Mở trang trên rồi cài như hướng dẫn bên dưới. Biểu tượng "Tin nhắn" mở thẳng vào chat, thông báo tin nhắn và cuộc gọi đi qua app này.</div>')
     +'<div class="dsmuc">📱 Cài app lên màn hình chính (nên làm)</div>'
     +'<div style="font-size:13.5px;line-height:1.7"><b>Android (Chrome):</b> bấm ⋮ góc trên phải → <b>Thêm vào màn hình chính</b> (hoặc <b>Cài đặt ứng dụng</b>) → Cài đặt. Mở app từ biểu tượng mới rồi bấm 🔔 Bật thông báo.<br>'
     +'<b>iPhone (Safari, iOS 16.4 trở lên):</b> bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên) → <b>Thêm vào MH chính</b> → Thêm. <u>Mở app từ biểu tượng đó</u> rồi bấm 🔔 Bật thông báo. (Mở bằng Safari thường thì iPhone không cho nhận thông báo.)</div>'
