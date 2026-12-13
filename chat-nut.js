@@ -132,7 +132,7 @@
       if(r.error || !r.data || !r.data.kenh) return;
       var tre = null, toiId = r.data.id;
       sb.channel('u:' + r.data.kenh, { config: { broadcast: { self: false } } })
-        .on('broadcast', { event: 'tin' }, function(){ clearTimeout(tre); tre = setTimeout(demChuaDoc, 500); })
+        .on('broadcast', { event: 'tin' }, function(m){ clearTimeout(tre); tre = setTimeout(demChuaDoc, 500); if(!khung && m.payload && m.payload.tu && m.payload.tu !== toiId) tich(m.payload.ht); })
         .on('broadcast', { event: 'xem' }, function(){ clearTimeout(tre); tre = setTimeout(demChuaDoc, 500); })
         .on('broadcast', { event: 'goi' }, function(m){ if(m.payload && m.payload.nguoi_nghe === toiId && !khung) goiDen(m.payload); })
         .on('broadcast', { event: 'goi_kt' }, function(m){ if(m.payload && dangDo && m.payload.id === dangDo.id) dongGoi(); })
@@ -144,6 +144,22 @@
   ['pointerdown', 'keydown', 'touchstart'].forEach(function(ev){
     document.addEventListener(ev, function(){ try{ if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume(); }catch(e){} }, { passive: true });
   });
+  // Tin nhắn mới khi đang ở trang chủ: kêu "tích tích" ngắn (khung chat đã mở thì khung chat tự kêu; hội thoại tắt thông báo thì im)
+  var tichLuc = 0;
+  function tich(ht){
+    if(dangDo || Date.now() - tichLuc < 1000) return;
+    try{ if((JSON.parse(localStorage.getItem('bch_ht_tat_tb') || '[]') || []).indexOf(ht) >= 0) return; }catch(e){}
+    tichLuc = Date.now();
+    try{
+      if(!AC) return; if(AC.state === 'suspended') AC.resume();
+      var t = AC.currentTime;
+      [0, 0.14].forEach(function(x){
+        var o = AC.createOscillator(), gn = AC.createGain();
+        o.frequency.value = 1600; gn.gain.setValueAtTime(0, t + x); gn.gain.linearRampToValueAtTime(0.18, t + x + 0.005); gn.gain.linearRampToValueAtTime(0, t + x + 0.06);
+        o.connect(gn); gn.connect(AC.destination); o.start(t + x); o.stop(t + x + 0.07);
+      });
+    }catch(e){}
+  }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function goiDen(g){
     if(dangDo) return;
@@ -163,11 +179,12 @@
       try{
         if(!AC) return; if(AC.state === 'suspended') AC.resume();
         var t = AC.currentTime;
-        [0, 0.18, 0.36, 0.54, 1.0, 1.18, 1.36, 1.54].forEach(function(x){
-          var o = AC.createOscillator(), o2 = AC.createOscillator(), gn = AC.createGain();
-          o.frequency.value = 1046; o2.frequency.value = 1318;
-          gn.gain.setValueAtTime(0, t + x); gn.gain.linearRampToValueAtTime(0.25, t + x + 0.02); gn.gain.linearRampToValueAtTime(0, t + x + 0.15);
-          o.connect(gn); o2.connect(gn); gn.connect(AC.destination); o.start(t + x); o2.start(t + x); o.stop(t + x + 0.15); o2.stop(t + x + 0.15);
+        [0, 0.6].forEach(function(x){ // chuông "reng reng" đơn giản (2 hồi rung ngắn)
+          var o = AC.createOscillator(), gn = AC.createGain();
+          o.frequency.value = 880; gn.gain.setValueAtTime(0, t + x);
+          for(var k = 0; k < 16; k++) gn.gain.setValueAtTime(k % 2 ? 0 : 0.2, t + x + k * 0.025); // bật/tắt rất nhanh → tiếng "rrr"
+          gn.gain.setValueAtTime(0, t + x + 0.4);
+          o.connect(gn); gn.connect(AC.destination); o.start(t + x); o.stop(t + x + 0.42);
         });
       }catch(e){}
       try{ if(navigator.vibrate) navigator.vibrate([700, 400, 700]); }catch(e){}
