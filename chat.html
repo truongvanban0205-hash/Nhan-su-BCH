@@ -1153,13 +1153,11 @@ const laIOS=/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform
 const daCaiApp=window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
 const hoTroPush=('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
 function khoaB64(s){ const p='='.repeat((4-s.length%4)%4), b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...b].map(c=>c.charCodeAt(0))); }
-// Máy này đã cài app "Tin nhắn" riêng và thông báo đang đi qua app đó → chat trong app chính không tự đăng ký lại (tránh báo 2 lần)
-const tbQuaAppChat = ()=>!window.BCH_APP_CHAT && localStorage.getItem('bch_tb_app_chat')==='1';
 async function khoiDongThongBao(){
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
   const canBat = !hoTroPush || Notification.permission!=='granted';
-  document.getElementById('bangTb').style.display = canBat && !tbQuaAppChat() && localStorage.getItem('ht_an_bang_tb')!=='1' ? 'flex' : 'none';
-  if(hoTroPush && Notification.permission==='granted' && !tbQuaAppChat()) dangKyPush(true); // gắn lại thiết bị với tài khoản đang đăng nhập
+  document.getElementById('bangTb').style.display = canBat && localStorage.getItem('ht_an_bang_tb')!=='1' ? 'flex' : 'none';
+  if(hoTroPush && Notification.permission==='granted') dangKyPush(true); // gắn lại thiết bị với tài khoản đang đăng nhập
 }
 async function dangKyPush(im){
   try{
@@ -1179,7 +1177,6 @@ async function dangKyPush(im){
     const r=await rpc('ht_dang_ky_push',{p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth, p_thiet_bi:navigator.userAgent.slice(0,180)});
     if(r.error) throw new Error(r.error.message);
     document.getElementById('bangTb').style.display='none';
-    if(!im && !window.BCH_APP_CHAT) try{ localStorage.removeItem('bch_tb_app_chat'); }catch(e){} // tự bấm bật trong app chính → app chính nhận lại
     if(!im) toast('🔔 Đã bật thông báo trên máy này');
     return true;
   }catch(e){ if(!im) alert(e.message); return false; }

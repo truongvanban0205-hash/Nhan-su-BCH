@@ -17,18 +17,25 @@
 /* App "Tin nhắn" riêng ngoài màn hình.
    Không chép lại trang chat: tải đúng trang chat.html của app chính rồi hiện ở đây,
    nên chat trong app chính và app này luôn giống hệt nhau, chỉ sửa 1 chỗ.
-   Khác biệt duy nhất: biểu tượng/tên riêng, và thông báo đi qua service worker của thư mục này. */
+   Khác biệt: biểu tượng/tên riêng. Thông báo đi qua service worker CHUNG của app chính (như trước khi tách),
+   vì trên Android cách dùng service worker riêng làm mất thông báo. */
 (async function(){
   var PHAM_VI = new URL('./', location.href).href; // .../tin-nhan/
-  // 1. Gắn service worker của app Tin nhắn TRƯỚC khi mở chat → đăng ký thông báo sẽ thuộc về app này
+  // 1. Gỡ service worker riêng (bản trước) và đăng ký thông báo của nó → thông báo quay về service worker chung
+  try{ localStorage.removeItem('bch_tb_app_chat'); }catch(e){}
   if('serviceWorker' in navigator){
     try{
-      var reg = await navigator.serviceWorker.register('sw.js', { scope: './' });
-      var sw = reg.installing || reg.waiting;
-      if(!reg.active && sw) await new Promise(function(ok){
-        var h = setTimeout(ok, 8000);
-        sw.addEventListener('statechange', function(){ if(sw.state === 'activated' || sw.state === 'redundant'){ clearTimeout(h); ok(); } });
-      });
+      var reg = await navigator.serviceWorker.getRegistration(PHAM_VI);
+      if(reg && reg.scope === PHAM_VI){
+        var sub = await reg.pushManager.getSubscription();
+        var t = ''; try{ t = (JSON.parse(localStorage.getItem('bch_nv_login_v2') || '{}') || {}).token || ''; }catch(e){}
+        if(sub && t) await fetch('https://jqwjzvucwvlwbcgxhath.supabase.co/rest/v1/rpc/ht_huy_push', { method:'POST',
+          headers:{ 'Content-Type':'application/json', apikey:'sb_publishable_hI0g6zHtG2aWOkmMCm8d5g_t1wspsgv' },
+          body: JSON.stringify({ p_token:t, p_endpoint:sub.endpoint }) }).catch(function(){});
+        if(sub) await sub.unsubscribe().catch(function(){});
+        await reg.unregister();
+        location.reload(); return; // mở lại để trang thuộc service worker chung ngay
+      }
     }catch(e){}
   }
   // 2. Tải trang chat của app chính
@@ -51,7 +58,6 @@
     });
     // app riêng không có "trang chủ" → ẩn nút về trang chủ
     var st = d.createElement('style'); st.textContent = '#nutVe{display:none!important}'; head.appendChild(st);
-    var js = d.createElement('script'); js.src = 'tin-nhan/app-chat.js'; d.body.appendChild(js);
     document.open();
     document.write('<!DOCTYPE html>\n' + d.documentElement.outerHTML);
     document.close();
