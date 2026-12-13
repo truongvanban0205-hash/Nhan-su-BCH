@@ -157,7 +157,7 @@
       + '<div style="display:flex;gap:10px"><button id="cn-tc" style="flex:1;border:none;border-radius:10px;padding:11px;background:#e53935;color:#fff;font-weight:700;font-size:14px">Từ chối</button>'
       + '<button id="cn-ng" style="flex:1;border:none;border-radius:10px;padding:11px;background:#2dc653;color:#fff;font-weight:700;font-size:14px">Nghe</button></div>';
     document.body.appendChild(d);
-    document.getElementById('cn-ng').onclick = function(){ var h = '#ht=' + g.ht + '&goi=' + g.id; dongGoi(); moKhung(h); };
+    document.getElementById('cn-ng').onclick = function(){ var h = '#ht=' + g.ht + '&goi=' + g.id + '&nghe=1'; dongGoi(); moKhung(h); }; // bắt máy luôn, không phải bấm Nghe lần 2
     document.getElementById('cn-tc').onclick = function(){ sb.rpc('ht_tra_loi_goi', { p_token: the(), p_goi: g.id, p_nghe: false }); dongGoi(); };
     var keu = function(){
       try{
@@ -182,6 +182,14 @@
     var d = document.getElementById('cn-goi'); if(d) d.remove();
   }
 
+  // Bấm thông báo cuộc gọi đến khi đang ở trang chủ → bung khung chat nổi tới đúng cuộc gọi (nút "Nghe" → bắt máy luôn)
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.addEventListener('message', function(e){
+      var h = e.data && e.data.bch_goi;
+      if(h && /goi=\d+/.test(h)){ dongGoi(); moKhung(h); }
+    });
+    if(navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages();
+  }
   demChuaDoc(); nghe();
   setInterval(function(){ if(!document.hidden) demChuaDoc(); }, 60000);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) demChuaDoc(); });

@@ -448,11 +448,19 @@ async function batDau(){
   const m = location.hash.match(/ht=(\d+)/);
   if(m) moHt(parseInt(m[1]));
   const g = location.hash.match(/goi=(\d+)/);
-  if(g) moCuocGoiTuLink(parseInt(g[1]));
+  if(g) moCuocGoiTuLink(parseInt(g[1]), /nghe=1/.test(location.hash));
   khoiDongThongBao();
+  // bấm thông báo cuộc gọi khi trang chat đang mở sẵn → service worker báo sang đây
+  if('serviceWorker' in navigator && !NHUNG){
+    navigator.serviceWorker.addEventListener('message', e=>{
+      const h=e.data && e.data.bch_goi, m=h && String(h).match(/goi=(\d+)/);
+      if(m) moCuocGoiTuLink(parseInt(m[1]), /nghe=1/.test(h));
+    });
+    if(navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages();
+  }
   window.addEventListener('hashchange', ()=>{ // bấm thông báo khi app đang mở
     const a=location.hash.match(/ht=(\d+)/), b=location.hash.match(/goi=(\d+)/);
-    if(b) moCuocGoiTuLink(parseInt(b[1]));
+    if(b) moCuocGoiTuLink(parseInt(b[1]), /nghe=1/.test(location.hash));
     else if(a && (!htMo || htMo.id!==parseInt(a[1]))) moHt(parseInt(a[1]));
   });
   setInterval(()=>{ if(!document.hidden) rpc('ht_online'); }, 60000);
@@ -1238,7 +1246,12 @@ async function taoKetNoi(){
   GOI.local.getTracks().forEach(t=>pc.addTrack(t, GOI.local));
   pc.onicecandidate=e=>{ if(e.candidate) guiKenh('ice',{c:e.candidate.toJSON()}); };
   pc.ontrack=e=>{
-    const v=document.getElementById('goiXa'); v.srcObject=e.streams[0]; v.play().catch(()=>{});
+    const v=document.getElementById('goiXa'); v.srcObject=e.streams[0];
+    v.play().catch(()=>{ // máy chặn tự phát tiếng (mở app từ thông báo) → chạm màn hình 1 lần là nghe được
+      toast('🔊 Chạm vào màn hình để nghe tiếng');
+      const lai=()=>{ v.play().catch(()=>{}); document.removeEventListener('pointerdown', lai, true); };
+      document.addEventListener('pointerdown', lai, true);
+    });
     if(GOI.loai==='video') document.getElementById('goi').classList.add('co-hinh');
   };
   pc.onconnectionstatechange=()=>{
@@ -1327,7 +1340,7 @@ function choKetNoi(){
 }
 // Người NGHE
 const daXuLyGoi={}; // chống nhận lại cùng 1 cuộc gọi (sự kiện lặp khi mạng chập chờn)
-function coCuocGoiDen(g){
+function coCuocGoiDen(g, tuDongNghe){
   if(!g || g.nguoi_nghe!==toi.id) return;
   if(GOI){ return; } // đang trong cuộc gọi khác → để người kia tự hết giờ
   if(daXuLyGoi[g.id]) return;
@@ -1341,16 +1354,17 @@ function coCuocGoiDen(g){
     +nutGoi('tin','Nhắn "Gọi lại sau"','','tuChoiGoi(true)')
     +nutGoi(g.loai==='video'?'video':'goi','Nghe','xanh nhay-nut','ngheGoi()'));
   document.getElementById('goi').classList.add('do-chuong');
-  phatChuong('den');
-  baoGoiNen(g);
   baoCha('mo'); // khung chat nổi đang thu nhỏ → bung ra cho thấy cuộc gọi
   GOI.het=setTimeout(()=>{ if(GOI && !GOI.batDau && GOI.id===g.id) ketThucGoi(false, 'Cuộc gọi nhỡ'); }, 60000-(Date.now()-new Date(g.tao_luc||Date.now()).getTime()));
+  if(tuDongNghe){ ngheGoi(); return; } // đã bấm "Nghe" trên thông báo → bắt máy luôn
+  phatChuong('den');
+  baoGoiNen(g);
 }
-async function moCuocGoiTuLink(id){ // bấm thông báo "cuộc gọi đến"
-  if(GOI && GOI.id===id) return;
+async function moCuocGoiTuLink(id, nghe){ // bấm thông báo "cuộc gọi đến" (nghe = bấm nút "Nghe" → bắt máy luôn)
+  if(GOI && GOI.id===id){ if(nghe && !GOI.laNguoiGoi && !GOI.daTraLoi) ngheGoi(); return; }
   const r=await rpc('ht_xem_goi',{p_goi:id});
   if(r.error || !r.data) return;
-  if(r.data.trang_thai==='do_chuong' && r.data.nguoi_nghe===toi.id) coCuocGoiDen(r.data);
+  if(r.data.trang_thai==='do_chuong' && r.data.nguoi_nghe===toi.id) coCuocGoiDen(r.data, nghe);
   else toast(r.data.trang_thai==='nho'?'📞 Cuộc gọi nhỡ từ '+(r.data.ten_goi||''):'Cuộc gọi đã kết thúc');
 }
 async function ngheGoi(){
