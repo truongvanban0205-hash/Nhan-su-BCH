@@ -1,27 +1,13 @@
 <!DOCTYPE html>
 <html lang="vi">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0068ff">
-<title>Tin nhắn — BCH</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tin nhắn">
-</head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Chuyển về app chính…</title></head>
 <body>
-<p style="font:15px sans-serif;color:#7589a3;text-align:center;margin-top:40vh">Đang mở tin nhắn…</p>
+<p style="font:15px sans-serif;color:#7589a3;text-align:center;margin-top:40vh">App Tin nhắn riêng đã gộp vào app chính. Đang chuyển…</p>
 <script>
-/* App "Tin nhắn" riêng ngoài màn hình.
-   Không chép lại trang chat: tải đúng trang chat.html của app chính rồi hiện ở đây,
-   nên chat trong app chính và app này luôn giống hệt nhau, chỉ sửa 1 chỗ.
-   Khác biệt: biểu tượng/tên riêng. Thông báo đi qua service worker CHUNG của app chính (như trước khi tách),
-   vì trên Android cách dùng service worker riêng làm mất thông báo. */
+/* App "Tin nhắn" riêng đã bỏ. Máy nào còn biểu tượng cũ mở vào đây:
+   gỡ service worker + đăng ký thông báo riêng (nếu còn) rồi chuyển sang app chính. */
 (async function(){
-  var PHAM_VI = new URL('./', location.href).href; // .../tin-nhan/
-  // 1. Gỡ service worker riêng (bản trước) và đăng ký thông báo của nó → thông báo quay về service worker chung
+  var PHAM_VI = new URL('./', location.href).href;
   try{ localStorage.removeItem('bch_tb_app_chat'); }catch(e){}
   if('serviceWorker' in navigator){
     try{
@@ -34,36 +20,10 @@
           body: JSON.stringify({ p_token:t, p_endpoint:sub.endpoint }) }).catch(function(){});
         if(sub) await sub.unsubscribe().catch(function(){});
         await reg.unregister();
-        location.reload(); return; // mở lại để trang thuộc service worker chung ngay
       }
     }catch(e){}
   }
-  // 2. Tải trang chat của app chính
-  try{
-    var r = await fetch('../chat.html', { cache: 'no-cache' });
-    if(!r.ok) throw new Error('Không tải được tin nhắn (' + r.status + ').');
-    var d = new DOMParser().parseFromString(await r.text(), 'text/html');
-    var head = d.head;
-    // đường dẫn trong trang chat tính từ thư mục gốc (ảnh, trang đăng nhập...)
-    var base = d.createElement('base'); base.href = '../'; head.insertBefore(base, head.firstChild);
-    var co = d.createElement('script'); co.textContent = 'window.BCH_APP_CHAT=' + JSON.stringify(PHAM_VI) + ';';
-    head.insertBefore(co, base.nextSibling);
-    // tên, biểu tượng riêng của app Tin nhắn
-    var mf = head.querySelector('link[rel="manifest"]'); if(mf) mf.setAttribute('href', 'tin-nhan/manifest.json');
-    var ic = head.querySelector('link[rel="icon"]'); if(ic) ic.setAttribute('href', 'tin-nhan/icon-192.png');
-    [['link', {rel:'apple-touch-icon', href:'tin-nhan/icon-180.png'}],
-     ['meta', {name:'apple-mobile-web-app-capable', content:'yes'}],
-     ['meta', {name:'apple-mobile-web-app-title', content:'Tin nhắn'}]].forEach(function(x){
-      var e = d.createElement(x[0]); for(var k in x[1]) e.setAttribute(k, x[1][k]); head.appendChild(e);
-    });
-    // app riêng không có "trang chủ" → ẩn nút về trang chủ
-    var st = d.createElement('style'); st.textContent = '#nutVe{display:none!important}'; head.appendChild(st);
-    document.open();
-    document.write('<!DOCTYPE html>\n' + d.documentElement.outerHTML);
-    document.close();
-  }catch(e){
-    document.body.innerHTML = '<p style="font:16px sans-serif;color:#b00020;padding:20px">Không mở được tin nhắn. Vui lòng mở lại app. Chi tiết: ' + String(e.message || e) + '</p>';
-  }
+  location.replace('../index.html');
 })();
 </script>
 </body>
