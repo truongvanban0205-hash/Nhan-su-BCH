@@ -55,7 +55,7 @@ self.addEventListener('push', function(e){
       vibrate: data.goi ? [700,400,700,400,700,400,700] : [200,100,200],
       data: { url: data.url || './chat.html', goi: data.goi ? goiId(data.url) : null }
     };
-    if(!data.goi) return self.registration.showNotification(data.title || 'Tin nhắn', tb);
+    if(!data.goi) return self.registration.showNotification(data.title || 'Tin nhắn', tb).then(capNhatSoIcon);
     tb.actions = [{action:'nghe', title:'Nghe'}, {action:'tu_choi', title:'Từ chối'}];
     // Cuộc gọi: ĐỔ CHUÔNG NGAY, không chờ hỏi server trước. Trước đây hỏi server trước khi hiện → lúc máy đang
     // ngủ, mạng chậm/treo thì chuông không kêu, tới khi cuộc gọi xong mới thấy thông báo.
@@ -164,4 +164,35 @@ function moCuocGoi(d, nghe){
     url.hash = hash;
     if(self.clients.openWindow) return self.clients.openWindow(url.href);
   });
+}
+
+// Số tin chưa đọc trên biểu tượng app (kể cả khi app đang đóng)
+function capNhatSoIcon(){
+  if(!self.navigator || !self.navigator.setAppBadge) return;
+  return goiRpc('ht_tong_chua_doc', {}).then(function(n){
+    if(typeof n !== 'number') return;
+    return n > 0 ? self.navigator.setAppBadge(n) : self.navigator.clearAppBadge();
+  }).catch(function(){});
+}
+
+// Trình duyệt tự đổi "địa chỉ nhận thông báo" (hết hạn / làm mới) → tự đăng ký lại với server,
+// không thì máy im lặng mất thông báo cho tới khi người dùng mở lại app.
+self.addEventListener('pushsubscriptionchange', function(e){
+  e.waitUntil(
+    goiRpc('ht_cau_hinh', {}).then(function(cfg){
+      var khoa = (e.oldSubscription && e.oldSubscription.options && e.oldSubscription.options.applicationServerKey)
+        || (cfg && cfg.vapid_public ? khoaB64(cfg.vapid_public) : null);
+      if(!khoa) return;
+      return (e.newSubscription ? Promise.resolve(e.newSubscription)
+        : self.registration.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:khoa }))
+        .then(function(sub){
+          var j = sub.toJSON();
+          return goiRpc('ht_dang_ky_push', { p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth, p_thiet_bi:'(tự đăng ký lại) ' + (self.navigator ? self.navigator.userAgent : '').slice(0,150) });
+        });
+    }).catch(function(){})
+  );
+});
+function khoaB64(s){
+  var p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
+  var u = new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i] = b.charCodeAt(i); return u;
 }
