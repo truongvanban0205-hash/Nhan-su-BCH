@@ -894,6 +894,15 @@ td.s1{left:62px;min-width:44px;font-weight:600;background:#fff;font-size:11px;}
     </div>
   </div>
 
+  <style>
+  /* Hàng bộ phận MMTB (đầu khung Nhật ký, thay dòng "Hôm nay") — giống Nhân sự */
+  #mmtb-bp-strip{padding:6px 8px;border-bottom:1px solid #e0e0e0;background:#fafafa}
+  #mmtb-bp-strip .bp-hd{font-size:11px;font-weight:700;color:#666;margin-bottom:5px}
+  #mmtb-bp-strip .bp-cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:5px}
+  #mmtb-bp-strip .bp-cell{display:flex;align-items:center;justify-content:space-between;gap:4px;border:1.5px solid;border-radius:7px;padding:4px 6px;font-size:11.5px;font-weight:800;background:#fff;cursor:pointer;min-width:0}
+  #mmtb-bp-strip .bp-cell span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #mmtb-bp-strip .bp-note{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;color:#888;margin-top:5px}
+  </style>
   <div class="hist-box">
     <div style="font-size:13px;font-weight:800;color:#e65100;margin-bottom:8px">📝 Lịch sử & Nhật ký</div>
     <div class="htabs">
@@ -5939,6 +5948,7 @@ async function mmtbSetUser(){
   mmtbUser=n;
   if(mmtbVDate){
     document.getElementById('mmtb-ust').textContent='✅ '+n;
+    mmtbBpTai();
     return; // Đang xem/sửa ngày cũ — không đụng tới trạng thái khoá/mở đang có
   }
   if(isAfterCutoff()&&!mmtbUnlockedSession){
@@ -5961,6 +5971,7 @@ async function mmtbSetUser(){
   mmtbRenderTable();
   await mmtbMergeSave();
   ghiNhanNguoiVao('mmtb', mmtbTkey(), 'login');
+  mmtbBpGhi('login', mmtbTkey()).then(mmtbBpTai);
 }
 
 function mmtbCheckTimeLock(){
@@ -6146,6 +6157,13 @@ async function mmtbMergeSave(askReason){
     mmtbSetSS('✅ Đã cập nhật');
     mmtbRenderLog();
     if(mmtbUser && mmtbEditorsMap[mmtbUser]==='edit') ghiNhanNguoiVao('mmtb', targetKey, 'edit');
+    if(mmtbBpCoSua){
+      mmtbBpCoSua=false;
+      mmtbBpGhi('edit', targetKey).then(function(ok){
+        if(!ok) mmtbBpCoSua=true; // lỗi → gửi lại ở lần lưu sau
+        mmtbBpTai();
+      });
+    }
   }catch(e){mmtbSetSS('⚠️ Lỗi: '+escHtmlHub(e&&e.message));}
   finally{mmtbMergeSaveBusy=false;}
 }
@@ -6185,13 +6203,17 @@ function mmtbAddLog(proj,info){
   mmtbLog.unshift(it);
   if(mmtbLog.length>50)mmtbLog.pop();
   if(mmtbUser) mmtbEditorsMap[mmtbUser]='edit';
+  mmtbBpCoSua=true; // báo bộ phận sau khi lưu xong
   mmtbRenderLog();
 }
 function mmtbRenderLog(){
+  if(mmtbUser) mmtbBpTaiNeuDoiNgay(); // chuyển ngày cũ / về hôm nay / đổi đơn vị → nạp lại bảng bộ phận
   var el=document.getElementById('mmtb-logList');
   var names=Object.keys(mmtbEditorsMap||{});
   var top='';
-  if(names.length){
+  if(mmtbBpCo()){
+    top='<div id="mmtb-bp-strip">'+mmtbBpHtml()+'</div>'; // có bộ phận → hàng bộ phận thay cho dòng "Hôm nay: tên từng người"
+  } else if(names.length){
     top='<div style="padding:6px 8px;border-bottom:1px solid #e0e0e0;background:#fafafa;font-size:11px;line-height:1.7">'
       +'<span style="color:#666;font-weight:700">'+(mmtbVDate?'Ngày này: ':'Hôm nay: ')+'</span>'
       +names.map(function(n){ return '<span style="font-weight:800;color:'+(mmtbEditorsMap[n]==='edit'?'#2e7d32':'#e65100')+'">'+nsEsc(n)+'</span>'; }).join(' &nbsp;·&nbsp; ')
@@ -6220,6 +6242,70 @@ function mmtbRenderLog(){
       +' &nbsp;·&nbsp; '+where+'</div>';
   }).join('');
 }
+
+/* ============ BẢNG THEO DÕI BỘ PHẬN — MMTB (giống Nhân sự) ============
+   Trạng thái lưu ở bảng riêng mmtb_bo_phan trên server (sql/mmtb-bo-phan.sql), không nằm trong dữ liệu báo cáo.
+   Chưa chạy SQL → tự quay về dòng "Hôm nay: tên từng người" như cũ. Dùng chung nsBpMau/nsBpTk/nsEsc của Nhân sự. */
+var mmtbBpCoSua=false, mmtbBpData=null, mmtbBpKey='', mmtbBpTre=null, mmtbBpTat=false;
+async function mmtbBpGhi(loai, ngay){
+  if(mmtbBpTat) return false;
+  var sv=nsBpTk(); if(!sv.ten||!sv.pin||!getDonViId()) return false;
+  try{
+    var r=await sc.rpc('mmtb_ghi_bo_phan',{p_ten:sv.ten,p_pin:sv.pin,p_ngay:ngay,p_don_vi_id:getDonViId(),p_loai:loai});
+    if(r.error && /Could not find the function/i.test(r.error.message||'')){ mmtbBpTat=true; return false; }
+    return !r.error;
+  }catch(e){ return false; }
+}
+async function mmtbBpTai(){
+  if(mmtbBpTat) return;
+  var sv=nsBpTk(); if(!sv.ten||!sv.pin||!getDonViId()) return;
+  var ngay=mmtbVDate||mmtbTkey();
+  mmtbBpKey=getDonViId()+'|'+ngay;
+  try{
+    var r=await sc.rpc('mmtb_lay_bo_phan',{p_ten:sv.ten,p_pin:sv.pin,p_ngay:ngay,p_don_vi_id:getDonViId()});
+    if(r.error){ if(/Could not find the function/i.test(r.error.message||'')){ mmtbBpTat=true; mmtbBpData=null; mmtbBpVe(); } return; }
+    if(mmtbBpKey!==getDonViId()+'|'+(mmtbVDate||mmtbTkey())) return; // đã chuyển ngày/đơn vị trong lúc chờ
+    mmtbBpData=r.data; mmtbBpVe();
+  }catch(e){}
+}
+function mmtbBpTaiTre(){ clearTimeout(mmtbBpTre); mmtbBpTre=setTimeout(mmtbBpTai,1500); }
+function mmtbBpTaiNeuDoiNgay(){ if(getDonViId() && mmtbBpKey!==getDonViId()+'|'+(mmtbVDate||mmtbTkey())) mmtbBpTai(); }
+function mmtbBpCo(){ return !!(mmtbBpData && Array.isArray(mmtbBpData.bo_phan) && mmtbBpData.bo_phan.length); }
+function mmtbBpHtml(){
+  if(!mmtbBpCo()) return '';
+  var ds=mmtbBpData.bo_phan, tt=mmtbBpData.trang_thai||{}, xong=0;
+  var cells=ds.map(function(b){
+    var t=tt[String(b.id)], s=nsBpMau(t); if(s.ok) xong++;
+    return '<div class="bp-cell" style="border-color:'+s.m+';color:'+s.m+'" title="'+nsEsc(mmtbBpChiTiet(b))+'" onclick="mmtbBpXem('+b.id+')">'
+      +'<span>'+nsEsc(b.ten)+'</span><b style="color:'+(s.ok?'#2e7d32':'#c62828')+'">'+(s.ok?'✓':'✗')+'</b></div>';
+  }).join('');
+  var nut=(!mmtbVDate && mmtbBpData.cua_toi && !((tt[String(mmtbBpData.cua_toi)]||{}).sua))
+    ? ' <button type="button" class="btn btn-sm" style="font-size:10px;padding:1px 7px;margin-left:6px" onclick="mmtbBpKhongDoi()">Bộ phận tôi: Không đổi</button>' : '';
+  return '<div class="bp-hd">'+(mmtbVDate?'Ngày này':'Hôm nay')+': '+xong+'/'+ds.length+' bộ phận'+nut+'</div>'
+    +'<div class="bp-cells">'+cells+'</div>'
+    +'<div class="bp-note"><span><b style="color:#ef6c00">■</b> Đã kiểm tra (Không thay đổi)</span><span><b style="color:#2e7d32">■</b> Đã báo cáo (Có chỉnh sửa)</span><span><b style="color:#c62828">■</b> Đã báo cáo (Người khác nhập thay)</span><span><b style="color:#9e9e9e">■</b> Chưa báo cáo</span></div>';
+}
+function mmtbBpChiTiet(b){
+  var t=(mmtbBpData.trang_thai||{})[String(b.id)]||{}, ng=(mmtbBpData.nguoi||{})[String(b.id)];
+  return b.ten+': '+nsBpMau(t).g+(ng?'\nNgười đã vào: '+ng:'');
+}
+function mmtbBpXem(id){ // điện thoại không có rê chuột → chạm để xem
+  var b=(mmtbBpData&&mmtbBpData.bo_phan||[]).find(function(x){return x.id===id;}); if(b) alert(mmtbBpChiTiet(b));
+}
+function mmtbBpVe(){
+  var el=document.getElementById('mmtb-bp-strip');
+  if(el && mmtbBpCo()) el.innerHTML=mmtbBpHtml();
+  else mmtbRenderLog(); // vừa có / vừa mất dữ liệu bộ phận → vẽ lại đầu khung Nhật ký
+}
+async function mmtbBpKhongDoi(){
+  if(!confirm('Xác nhận số liệu MMTB của bộ phận bạn hôm nay KHÔNG thay đổi?')) return;
+  if(await mmtbBpGhi('khong_doi', mmtbTkey())){ toast('✓ Đã ghi nhận: bộ phận không đổi'); mmtbBpTai(); }
+  else toast('❌ Chưa ghi nhận được, thử lại.');
+}
+setInterval(function(){
+  var sc_=document.getElementById('screen-mmtb');
+  if(!document.hidden && mmtbUser && sc_ && sc_.classList.contains('active')) mmtbBpTai();
+}, 60000);
 
 function mmtbRenderTable(){
   if(dbmNgayTai!==(getDonViId()||'')+'|'+(mmtbVDate||mmtbTkey())){ dbmTaiSoSanh().then(function(ch){ if(ch)dbmRenderLai(); }); }
@@ -6633,6 +6719,7 @@ function applyMMTBRealtimeUpdate(incoming){
   }
   if(incoming.log) mmtbLog = incoming.log;
   if(incoming.editors){ Object.keys(incoming.editors).forEach(function(n){ if(mmtbEditorsMap[n]!=='edit') mmtbEditorsMap[n]=incoming.editors[n]; }); }
+  mmtbBpTaiTre(); // có người vừa lưu → làm mới bảng bộ phận
 
   var activeInMt = document.activeElement && document.activeElement.closest && document.activeElement.closest('#mmtb-mt');
   if(activeInMt){
