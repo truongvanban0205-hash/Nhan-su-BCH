@@ -134,6 +134,17 @@ self.addEventListener('notificationclick', function(e){
   var targetUrl = new URL((e.notification.data && e.notification.data.url) || './chat.html', self.registration.scope).href;
   e.waitUntil(
     self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(list){
+      // Thông báo Bản tin: mở trang bản tin trong cửa sổ app đang mở (không đụng khung chat nổi)
+      if(targetUrl.indexOf('chat.html')<0){
+        for(var k=0;k<list.length;k++){
+          if(list[k].frameType !== 'nested' && list[k].url.indexOf('chat.html')<0 && 'navigate' in list[k]){
+            return list[k].navigate(targetUrl).then(function(c){ return c && c.focus(); })
+              .catch(function(){ return self.clients.openWindow && self.clients.openWindow(targetUrl); });
+          }
+        }
+        if(self.clients.openWindow) return self.clients.openWindow(targetUrl);
+        return;
+      }
       // Ưu tiên tab chat đang mở: chuyển nó tới đúng hội thoại / cuộc gọi
       for(var i=0;i<list.length;i++){
         if(list[i].url.indexOf('chat.html')>=0 && 'navigate' in list[i]){
