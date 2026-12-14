@@ -5570,6 +5570,12 @@ function bdFinish(chip,text){
 function fmtGhiChuHtml(s){
   return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
 }
+// Nút Sửa tất cả / Xoá tất cả ẩn sẵn — bấm chữ "Ghi chú:" mới hiện (để chụp màn hình gọn)
+var GHI_CHU_NUT_MO={ns:false,mmtb:false};
+function ghiChuBatTatNut(module){
+  GHI_CHU_NUT_MO[module]=!GHI_CHU_NUT_MO[module];
+  document.querySelectorAll('.gc-nut-'+module).forEach(function(b){ b.hidden=!GHI_CHU_NUT_MO[module]; });
+}
 function htmlGhiChuBlock(module, bdRowsHtml){
   var free = module==='ns' ? ghiChuTuyChinh : mmtbGhiChuTuyChinh;
   var auto = bdRowsHtml || '';
@@ -5588,9 +5594,9 @@ function htmlGhiChuBlock(module, bdRowsHtml){
   }
   return '<div style="border-top:1px solid #ddd;margin-top:8px;padding-top:5px;font-size:10px;color:#555;">'
     +'<div style="display:flex;align-items:center;gap:6px;">'
-    +'<div style="cursor:pointer;flex:1;" onclick="suaGhiChuTuyChinh(\''+module+'\')" title="Bấm để sửa ghi chú tự do"><b>Ghi chú:</b></div>'
-    +'<button type="button" onclick="ghiChuSuaTatCa(\''+module+'\')" title="Sửa tất cả ghi chú (cần mật khẩu vận hành)" style="font-size:10px;padding:1px 7px;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:700;background:#fff;border:1px solid #1565c0;color:#1565c0;">✏️ Sửa tất cả</button>'
-    +'<button type="button" onclick="ghiChuXoaTatCa(\''+module+'\')" title="Xoá tất cả ghi chú (cần mật khẩu vận hành)" style="font-size:10px;padding:1px 7px;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:700;background:#fff;border:1px solid #e53935;color:#e53935;">🗑️ Xoá tất cả</button>'
+    +'<div style="flex:1;"><b style="cursor:pointer;" onclick="ghiChuBatTatNut(\''+module+'\')" title="Bấm để hiện/ẩn nút Sửa tất cả, Xoá tất cả">Ghi chú:</b></div>'
+    +'<button type="button" class="gc-nut-'+module+'"'+(GHI_CHU_NUT_MO[module]?'':' hidden')+' onclick="ghiChuSuaTatCa(\''+module+'\')" title="Sửa tất cả ghi chú (cần mật khẩu vận hành)" style="font-size:10px;padding:1px 7px;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:700;background:#fff;border:1px solid #1565c0;color:#1565c0;">✏️ Sửa tất cả</button>'
+    +'<button type="button" class="gc-nut-'+module+'"'+(GHI_CHU_NUT_MO[module]?'':' hidden')+' onclick="ghiChuXoaTatCa(\''+module+'\')" title="Xoá tất cả ghi chú (cần mật khẩu vận hành)" style="font-size:10px;padding:1px 7px;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:700;background:#fff;border:1px solid #e53935;color:#e53935;">🗑️ Xoá tất cả</button>'
     +'</div>'
     +body
     +'</div>';
