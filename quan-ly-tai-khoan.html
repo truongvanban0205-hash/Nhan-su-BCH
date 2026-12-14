@@ -1109,14 +1109,14 @@ function renderListDuAn(){
           <button class="icon-btn" data-up-duan="${d.id}" title="Đưa lên" ${i===0?'disabled':''}>↑</button>
           <button class="icon-btn" data-down-duan="${d.id}" title="Đưa xuống" ${i===duAnCache.length-1?'disabled':''}>↓</button>
         </div>
-        <div class="cfg-item-name" style="${(d.an_nhansu&&d.an_mmtb)?'opacity:.5;':''}">${nl2br(d.ten)}${d.mac_dinh?' <span style="color:var(--muted);font-size:11px;font-weight:500;">(mặc định)</span>':''}</div>
+        <div class="cfg-item-name" style="${(d.an_nhansu&&d.an_mmtb)?'opacity:.5;':''}">${nl2br(d.ten)}</div>
       </div>
       <div class="cfg-item-actions">
         <button class="icon-btn" data-rename-duan="${d.id}">✏️ Đổi tên</button>
         <button class="icon-btn" data-toggle-duan-ns="${d.id}" style="${d.an_nhansu?'color:var(--bad);border-color:var(--bad);':''}">${d.an_nhansu?'🙈 NS Ẩn':'👁️ NS Hiện'}</button>
         <button class="icon-btn" data-toggle-duan-mmtb="${d.id}" style="${d.an_mmtb?'color:var(--bad);border-color:var(--bad);':''}">${d.an_mmtb?'🙈 MMTB Ẩn':'👁️ MMTB Hiện'}</button>
         <button class="icon-btn" data-toggle-duan-hotro="${d.id}" style="${d.ho_tro?'color:var(--blue);border-color:var(--blue);':''}" title="Dự án hỗ trợ">${d.ho_tro?'🤝 Hỗ trợ Bật':'🤝 Hỗ trợ Tắt'}</button>
-        ${d.mac_dinh?'':`<button class="icon-btn reject" data-del-duan="${d.id}">Xoá</button>`}
+        <button class="icon-btn reject" data-del-duan="${d.id}">Xoá</button>
       </div>
     </div>`).join("");
   el.querySelectorAll("[data-up-duan]").forEach(btn=>{
@@ -1190,12 +1190,12 @@ function renderListLoaiCa(){
           <input type="radio" name="loaiNghi" value="${c.id}" data-set-nghi="${c.id}" ${c.la_nghi?'checked':''}>
           Nghỉ
         </label>
-        <div class="cfg-item-name">${nl2br(c.ten_mac_dinh)}${c.mac_dinh?' <span style="color:var(--muted);font-size:11px;font-weight:500;">(mặc định)</span>':''}${c.an?' <span style="color:var(--bad);font-size:11px;">— đang ẩn</span>':''}</div>
+        <div class="cfg-item-name">${nl2br(c.ten_mac_dinh)}${c.an?' <span style="color:var(--bad);font-size:11px;">— đang ẩn</span>':''}</div>
       </div>
       <div class="cfg-item-actions">
         <button class="icon-btn" data-rename-ca="${c.id}">✏️ Đổi tên</button>
         <button class="icon-btn" data-toggle-ca="${c.id}">${c.an?'👁️ Hiện':'🙈 Ẩn'}</button>
-        ${c.mac_dinh?'':`<button class="icon-btn reject" data-del-ca="${c.id}">Xoá</button>`}
+        <button class="icon-btn reject" data-del-ca="${c.id}">Xoá</button>
       </div>
     </div>`).join("");
   el.querySelectorAll("[data-up-ca]").forEach(btn=>{
