@@ -5640,8 +5640,11 @@ function openGhiChuEditor(module, cur){
 }
 
 
-// Quản lý bấm vào 1 dòng Ghi chú đã có để SỬA lại lý do — yêu cầu đúng mật khẩu dùng chung với "Sửa ngày này"
-function suaLyDoBienDong(module,key){
+// Quản lý bấm vào 1 dòng Ghi chú để SỬA / XOÁ lý do — phải nhập đúng mật khẩu vận hành của đơn vị
+async function suaLyDoBienDong(module,key){
+  var p=await nhapMatKhau('🔒 Mật khẩu vận hành để sửa/xoá ghi chú:');
+  if(p===null)return;
+  if(!(await kiemTraMatKhauBaoCao(p))){alert('❌ Sai mật khẩu!');return;}
   var store=module==='ns'?bienDong:mmtbBienDong;
   var pendingStore=module==='ns'?pendingBienDong:mmtbPendingBienDong;
   // Dù đã có lý do hay chưa, bấm vào đều mở lại ĐẦY ĐỦ bộ chip để chọn lại từ đầu (kể cả đổi hẳn
@@ -5668,6 +5671,23 @@ function suaLyDoBienDong(module,key){
     },
     onCancel:function(){}
   });
+  // Đã có ghi chú -> hiện ghi chú hiện tại + nút Xoá ghi chú
+  var cu=store[key];
+  if(cu){
+    var sh=document.getElementById('bd-sheet');
+    var hop=document.createElement('div');
+    hop.style.cssText='margin-top:12px;padding-top:10px;border-top:1px dashed #ddd;';
+    hop.innerHTML='<div style="font-size:12px;color:#666;margin-bottom:8px;">Ghi chú hiện tại: <b style="color:#333;">'+fmtGhiChuHtml(cu.nhan||'')+'</b></div>'
+      +'<button type="button" style="width:100%;padding:10px;border-radius:10px;border:1px solid #e53935;background:#fff;color:#e53935;font-weight:700;cursor:pointer;font-family:inherit;">🗑️ Xoá ghi chú</button>';
+    hop.querySelector('button').onclick=function(){
+      delete store[key];
+      pendingStore[key]=null;
+      closeBDSheet(false);
+      if(module==='ns'){ renderCharts(); schSave(); } else { mmtbRenderCharts(); mmtbSchSave(); }
+      toast('🗑️ Đã xoá ghi chú');
+    };
+    sh.appendChild(hop);
+  }
 }
 
 function setDate(){
