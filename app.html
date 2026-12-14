@@ -9547,8 +9547,10 @@ function kgHtml(d){
    +'<div class="kg-bar"><span style="flex:'+Math.max(ns.diLam,1)+';background:#c9dcf3;color:'+NAVY+'">Đi làm '+ns.diLam+'</span>'
    +(ns.nghi>0?'<span style="flex:'+ns.nghi+';min-width:64px;background:#e6e8ec;color:'+GRY+'">OFF '+ns.nghi+'</span>':'')
    +(ns.hoTro>0?'<span style="flex:'+ns.hoTro+';background:#fbe3a0;color:#a16207">Hỗ trợ '+ns.hoTro+'</span>':'')+'</div>'
-   +'<div class="kg-stats" style="grid-template-columns:'+(ns.hoTro>0?'1fr 1fr':'1fr')+'">'
-   +'<div class="kg-sc"><div class="kg-sl" style="color:'+NAVY+'"><i style="background:'+NAVY+'"></i>Tại dự án</div><div class="kg-sp" style="color:'+NAVY+'">'+pc(ns.taiDuAn,ns.tong)+'%</div><div class="kg-sn"><b>'+ns.taiDuAn+'</b> người</div><div class="kg-ss">Đi làm '+ns.diLam+' | Nghỉ '+ns.nghi+'</div></div>'
+   +'<div class="kg-stats" style="grid-template-columns:1fr 1fr">'
+   +(ns.hoTro>0?'':'<div class="kg-sc"><div class="kg-sl" style="color:'+NAVY+'"><i style="background:'+NAVY+'"></i>Đi làm</div><div class="kg-sp" style="color:'+NAVY+'">'+pc(ns.diLam,ns.tong)+'%</div><div class="kg-sn"><b>'+ns.diLam+'</b> người</div></div>'
+     +'<div class="kg-sc"><div class="kg-sl" style="color:'+GRY+'"><i style="background:#9aa3af"></i>Nghỉ</div><div class="kg-sp" style="color:'+GRY+'">'+pc(ns.nghi,ns.tong)+'%</div><div class="kg-sn"><b>'+ns.nghi+'</b> người</div></div>')
+   +(ns.hoTro>0?'<div class="kg-sc"><div class="kg-sl" style="color:'+NAVY+'"><i style="background:'+NAVY+'"></i>Tại dự án</div><div class="kg-sp" style="color:'+NAVY+'">'+pc(ns.taiDuAn,ns.tong)+'%</div><div class="kg-sn"><b>'+ns.taiDuAn+'</b> người</div><div class="kg-ss">Đi làm '+ns.diLam+' | Nghỉ '+ns.nghi+'</div></div>':'')
    +(ns.hoTro>0?'<div class="kg-sc"><div class="kg-sl" style="color:#b7791f"><i style="background:#e5a00d"></i>Đi hỗ trợ</div><div class="kg-sp" style="color:#b7791f">'+pc(ns.hoTro,ns.tong)+'%</div><div class="kg-sn"><b>'+ns.hoTro+'</b> người</div><div class="kg-ss">'+hoTro+'</div></div>':'')
    +'</div></div>';
 
@@ -9565,7 +9567,22 @@ function kgHtml(d){
 
   /* ---------- Bảng 1: Chi tiết nhân sự ---------- */
   var nHt = d.b1.cotHoTro.length;
-  var b1 = '<div><div class="kg-bt">Bảng 1.&nbsp; Chi tiết nhân sự</div>'
+  var b1;
+  if(!nHt){
+    /* Không còn dự án hỗ trợ: bảng giãn hết bề rộng, cột đều, thêm dòng Tỷ lệ như Bảng 2 */
+    var T0=d.b1.tong;
+    b1 = '<div><div class="kg-bt">Bảng 1.&nbsp; Chi tiết nhân sự</div>'
+     +'<table class="kg-t" style="table-layout:fixed;font-size:11.5px"><colgroup><col style="width:34%"><col style="width:22%"><col style="width:22%"><col style="width:22%"></colgroup>'
+     +'<thead><tr><th rowspan="2" style="text-align:left;padding-left:8px">Nhóm</th><th colspan="3" style="white-space:nowrap">'+esc(d.tenDv||d.tenDonVi)+'</th></tr>'
+     +'<tr><th style="color:'+NAVY+'">Đi làm</th><th style="color:'+GRY+'">Nghỉ</th><th style="background:#e8f0fb">Tổng NS</th></tr></thead><tbody>';
+    d.b1.hang.forEach(function(x){
+      b1 += '<tr><td class="l g" style="padding:6px 8px">'+esc(x.nhom)+'</td><td>'+x.dl+'</td><td style="color:'+GRY+'">'+nz(x.nghi)+'</td><td class="tn">'+x.tong+'</td></tr>';
+    });
+    b1 += '<tr class="tot"><td class="l" style="padding:6px 8px">Tổng</td><td>'+T0.dl+'</td><td>'+T0.nghi+'</td><td class="big">'+T0.tong+'</td></tr>'
+     +'<tr class="rate"><td style="text-align:right;color:#8a94a6;font-weight:600">Tỷ lệ</td><td style="color:'+NAVY+'">'+pc(T0.dl,T0.tong)+'%</td><td style="color:'+GRY+'">'+pc(T0.nghi,T0.tong)+'%</td><td></td></tr></tbody></table>'
+     +(d.ghiChu?'<div class="kg-gc"><b>Ghi chú:</b> '+esc(d.ghiChu).replace(/\n/g,'<br>')+'</div>':'')+'</div>';
+  } else {
+  b1 = '<div><div class="kg-bt">Bảng 1.&nbsp; Chi tiết nhân sự</div>'
    +'<table class="kg-t" style="table-layout:fixed;font-size:11px"><colgroup><col style="width:50px"><col style="width:42px"><col style="width:42px"><col style="width:42px"><col style="width:54px"><col style="width:58px"><col></colgroup><thead><tr><th rowspan="2">Nhóm</th><th colspan="3" style="white-space:nowrap">'+esc(d.tenDv||d.tenDonVi)+'</th>'
    +(nHt?'<th colspan="'+nHt+'">Đi hỗ trợ</th>':'')+'<th rowspan="2">Tổng<br>NS</th></tr><tr>'
    +'<th>Đi làm</th><th>Nghỉ</th><th style="background:#e8f0fb">Tổng</th>'
@@ -9577,6 +9594,7 @@ function kgHtml(d){
   var T=d.b1.tong;
   b1 += '<tr class="tot"><td class="l">Tổng</td><td>'+T.dl+'</td><td>'+T.nghi+'</td><td>'+T.tai+'</td>'+T.ht.map(function(v){ return '<td>'+v+'</td>'; }).join('')+'<td class="big">'+T.tong+'</td></tr></tbody></table>'
    +(d.ghiChu?'<div class="kg-gc"><b>Ghi chú:</b> '+esc(d.ghiChu).replace(/\n/g,'<br>')+'</div>':'')+'</div>';
+  }
 
   /* ---------- Bảng 2: Chi tiết máy móc, thiết bị ---------- */
   var sH=0,sR=0,sK=0;
