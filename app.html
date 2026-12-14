@@ -295,6 +295,7 @@ th.stk{position:sticky;z-index:3;}
 #mt thead th.stk{z-index:6;}
 /* Đang nhập: chỉ hiện cột chức danh của bộ phận mình (bấm Xong thì hiện đủ lại) */
 #mt .ns-an-cot{display:none}
+#mt td{touch-action:manipulation} /* chạm đúp vào ô không phóng to trang (vẫn kéo và zoom 2 ngón được) */
 #ns-cua-toi-bar{display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#e8f5e9;border:1.5px solid #2e7d32;border-radius:9px;padding:7px 10px;margin-bottom:6px;font-size:12.5px;font-weight:700;color:#1b5e20}
 #ns-cua-toi-bar button{background:#2e7d32;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
 th.s0{left:0;min-width:62px;background:#e3e9f5;}
@@ -4358,6 +4359,9 @@ var nsCuaToiBat=false;
 function nsCuaToiCot(){ // danh sách cột (cd_<id>) của bộ phận mình đang có trong bảng; rỗng = không áp dụng
   var bp=nsBpData&&nsBpData.cua_toi; if(bp==null||bp==='') return [];
   bp=String(bp);
+  // bộ phận tên "All" = được nhập mọi vị trí → không lọc cột
+  var bpx=(nsBpData.bo_phan||[]).find(function(x){ return String(x.id)===bp; });
+  if(bpx && String(bpx.ten||'').trim().toLowerCase()==='all') return [];
   return COLS.filter(function(c){ return CD_BP[c.k]===bp; }).map(function(c){ return c.k; });
 }
 function nsCuaToiAp(){
@@ -4386,16 +4390,43 @@ function nsCuaToiAp(){
 function nsCuaToiTat(){ nsCuaToiBat=false; nsCuaToiAp(); }
 (function(){
   var t=document.getElementById('mt'); if(!t) return;
-  var bat=function(e){
-    if(nsCuaToiBat||!isEdit) return;
-    var cua=nsCuaToiCot(); if(!cua.length) return;
-    // bấm vào ô của cột bộ phận khác: không cho ô đó nhận con trỏ (cột sẽ ẩn ngay)
-    var i=e.target&&e.target.closest&&e.target.closest('input[data-col]');
-    if(i && cua.indexOf(i.getAttribute('data-col'))<0){ e.preventDefault(); if(document.activeElement===i) i.blur(); }
+  var cham=false, chamLuc=0, chamO=null, chamX=0, chamY=0, goiYLuc=0, vuaDup=false;
+  var batLoc=function(i){ // vào chế độ chỉ hiện cột bộ phận mình; i = ô vừa bấm (nếu có)
+    var cua=nsCuaToiCot();
     nsCuaToiBat=true; nsCuaToiAp();
+    if(i && cua.indexOf(i.getAttribute('data-col'))>=0) i.focus();
   };
-  t.addEventListener('pointerdown',bat,true);
-  t.addEventListener('focusin',bat,true);
+  var canLoc=function(){ return !nsCuaToiBat && isEdit && nsCuaToiCot().length; };
+  // Máy tính (chuột): bấm vào bảng là lọc ngay như trước
+  t.addEventListener('pointerdown',function(e){
+    cham=(e.pointerType==='touch'||e.pointerType==='pen');
+    if(cham){ chamX=e.clientX; chamY=e.clientY; return; }
+    if(!canLoc()) return;
+    var i=e.target&&e.target.closest&&e.target.closest('input[data-col]');
+    // bấm vào ô của cột bộ phận khác: không cho ô đó nhận con trỏ (cột sẽ ẩn ngay)
+    if(i && nsCuaToiCot().indexOf(i.getAttribute('data-col'))<0){ e.preventDefault(); if(document.activeElement===i) i.blur(); i=null; }
+    batLoc(i);
+  },true);
+  // Điện thoại: chạm 1 lần / lướt = chỉ xem, kéo bảng tổng bình thường; chạm ĐÚP vào ô mới vào nhập theo bộ phận
+  t.addEventListener('focusin',function(e){
+    if(!canLoc()) return;
+    if(cham){
+      var i=e.target&&e.target.closest&&e.target.closest('input[data-col]');
+      if(i){ i.blur(); if(Date.now()-goiYLuc>4000){ goiYLuc=Date.now(); toast('Chạm 2 lần vào ô để nhập'); } }
+      return;
+    }
+    batLoc(null);
+  },true);
+  t.addEventListener('pointerup',function(e){
+    if(!(e.pointerType==='touch'||e.pointerType==='pen')) return;
+    if(Math.abs(e.clientX-chamX)>10||Math.abs(e.clientY-chamY)>10){ chamLuc=0; return; } // là lướt, không phải chạm
+    var i=e.target&&e.target.closest&&e.target.closest('input[data-col]');
+    var now=Date.now();
+    if(i && chamO===i && now-chamLuc<400 && canLoc()){ chamLuc=0; chamO=null; vuaDup=true; batLoc(i); return; }
+    chamLuc=now; chamO=i;
+  },true);
+  // bảng vừa co lại sau chạm đúp: chặn cú bấm chuột giả theo sau (nếu không nó trúng chỗ khác và làm mất con trỏ khỏi ô)
+  t.addEventListener('touchend',function(e){ if(vuaDup){ vuaDup=false; if(e.cancelable) e.preventDefault(); } },{capture:true,passive:false});
 })();
 
 function fmtN(v){return v===0?'-':(v<10?'0'+v:String(v));}
