@@ -84,11 +84,23 @@ async function cuocGoi(id: number) {
   });
 }
 
+// Thông báo soạn sẵn từ database (Bản tin: bài mới, bình luận). Chỉ database gọi được (cần x-bi-mat).
+async function thongBaoChung(b: { ids?: unknown; tu?: unknown; title?: unknown; body?: unknown; url?: unknown; tag?: unknown }) {
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter((x) => x > 0);
+  return guiCho(ids, {
+    title: String(b.title || "Bản tin"), body: String(b.body || ""),
+    url: String(b.url || "./ban-tin.html"), tag: String(b.tag || "bt"),
+    icon: b.tu ? await anhDaiDien(Number(b.tu)) : undefined,
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get("x-bi-mat") !== Deno.env.get("PUSH_BI_MAT")) return new Response("forbidden", { status: 403 });
   try {
     const b = await req.json();
-    const n = b.loai === "goi" ? await cuocGoi(Number(b.goi)) : await tinMoi(Number(b.tin));
+    const n = b.loai === "goi" ? await cuocGoi(Number(b.goi))
+      : b.loai === "tb" ? await thongBaoChung(b)
+      : await tinMoi(Number(b.tin));
     return new Response(JSON.stringify({ da_gui: n }), { headers: { "Content-Type": "application/json" } });
   } catch (e) {
     return new Response(JSON.stringify({ loi: String(e) }), { status: 500 });
