@@ -296,8 +296,7 @@ th.stk{position:sticky;z-index:3;}
 /* Đang nhập: chỉ hiện cột chức danh của bộ phận mình (bấm Xong thì hiện đủ lại) */
 #mt .ns-an-cot{display:none}
 #mt td{touch-action:manipulation} /* chạm đúp vào ô không phóng to trang (vẫn kéo và zoom 2 ngón được) */
-#ns-cua-toi-bar{display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#e8f5e9;border:1.5px solid #2e7d32;border-radius:9px;padding:7px 10px;margin-bottom:6px;font-size:12.5px;font-weight:700;color:#1b5e20}
-#ns-cua-toi-bar button{background:#2e7d32;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
+#ns-cua-toi-bar{display:none;align-items:center;gap:4px;background:#2e7d32;color:#fff;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
 th.s0{left:0;min-width:62px;background:#e3e9f5;}
 th.s1{left:62px;min-width:44px;background:#e3e9f5;}
 td{border:1px solid #ccc;padding:3px 2px;text-align:center;font-size:12px;color:#1a1a1a;}
@@ -545,6 +544,7 @@ td.s1{left:62px;min-width:44px;font-weight:600;background:#fff;font-size:11px;}
 <div id="screen-ns" class="app-screen">
   <div class="back-bar">
     <button class="back-btn" onclick="showScreen('home')">← Quay lại</button>
+    <span id="ns-cua-toi-bar" role="button" tabindex="0" onclick="nsCuaToiTat()" onkeydown="if(event.key==='Enter')nsCuaToiTat()" title="Bấm để xem bảng đầy đủ"><span id="ns-cua-toi-txt"></span></span>
     <button class="db-sw" id="dbn-ss-btn" style="margin-left:auto" onclick="dbnDoiSoSanh()" role="switch" aria-checked="false" title="Bật/tắt so sánh với định biên (cần mật khẩu vận hành)"><span class="db-sw-ray"><span class="db-sw-nut"></span></span><span class="db-sw-chu">So sánh định biên</span></button>
     <button class="back-btn" onclick="xuatSoSanhDB('ns')" title="Xuất ảnh báo cáo so sánh định biên">📄 Xuất so sánh</button>
     <button class="back-btn" onclick="dbnMo()">📐 Định biên</button>
@@ -591,7 +591,6 @@ td.s1{left:62px;min-width:44px;font-weight:600;background:#fff;font-size:11px;}
 #ns-bp-strip .bp-cell span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ns-bp-strip .bp-note{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;color:#888;margin-top:5px}
 </style>
-<div id="ns-cua-toi-bar"><span id="ns-cua-toi-txt"></span><button type="button" onclick="nsCuaToiTat()">✓ Xong, xem bảng đầy đủ</button></div>
 <div class="tbl-wrap ns-cuon" style="margin-bottom:10px;"><div class="tbl-outer"><table id="mt"></table></div></div>
 
 <div class="action-bar">
@@ -4393,11 +4392,39 @@ function nsCuaToiAp(){
   });
   if(bar){
     var b=(nsBpData.bo_phan||[]).find(function(x){ return String(x.id)===String(nsBpData.cua_toi); });
-    document.getElementById('ns-cua-toi-txt').textContent='✏️ Đang nhập phần của bộ phận '+(b?b.ten:'của bạn')+' (chỉ hiện cột của bạn)';
-    bar.style.display='flex';
+    document.getElementById('ns-cua-toi-txt').textContent='BP. '+(b?b.ten:'của bạn')+' ✓ Đã nhập xong';
+    bar.style.display='inline-flex';
+  }
+  nsCuaToiTong();
+}
+// Đang nhập theo bộ phận: cột "Tổng" chỉ cộng các cột của bộ phận đó (bấm Đã nhập xong → calcTotals tính lại tổng chung)
+function nsCuaToiTong(){
+  if(!nsCuaToiBat) return;
+  var cua=nsCuaToiCot(); if(!cua.length) return;
+  var gt=function(proj,t,k){ return (data[proj]&&data[proj][t]&&data[proj][t][k])||0; };
+  var ghi=function(id,v){ var el=document.getElementById(id); if(el) el.textContent=fmtN(v); };
+  var bch={}, bt=0;
+  projects.forEach(function(proj){
+    var g=0;
+    TYPES.forEach(function(t){
+      var r=0; cua.forEach(function(k){ r+=gt(proj,t,k); });
+      ghi('rt_'+proj+'_'+t, r); g+=r; bch[t]=(bch[t]||0)+r;
+    });
+    ghi('rg_'+proj, g);
+  });
+  TYPES.forEach(function(t){ ghi('b_b'+t+'_t', bch[t]||0); bt+=bch[t]||0; });
+  ghi('b_bt_t', bt);
+  if(typeof dbnSoSanh!=='undefined' && dbnSoSanh){
+    var tD=0,tT=0;
+    cua.forEach(function(k){
+      var d=dbnGia[k]; if(d===undefined) return;
+      tD+=d; projects.forEach(function(proj){ TYPES.forEach(function(t){ tT+=gt(proj,t,k); }); });
+    });
+    var a2=document.getElementById('dbn_db_t'),b2=document.getElementById('dbn_cl_t'),t2=document.getElementById('dbn_tl_t');
+    if(a2)dbGhiDB(a2,tD); if(b2)dbmGhiCL(b2,tT-tD); if(t2)dbGhiTL(t2,tT,tD);
   }
 }
-function nsCuaToiTat(){ nsCuaToiBat=false; nsCuaToiAp(); }
+function nsCuaToiTat(){ nsCuaToiBat=false; nsCuaToiAp(); calcTotals(); }
 (function(){
   var t=document.getElementById('mt'); if(!t) return;
   var cham=false, chamLuc=0, chamO=null, chamX=0, chamY=0, goiYLuc=0, vuaDup=false;
@@ -4859,6 +4886,7 @@ function calcTotals(){
   var bgte=document.getElementById('b_bt_t');
   if(bgte)bgte.textContent=fmtN(bgt);
   dbnCapNhat();
+  nsCuaToiTong();
 }
 
 async function renderCharts(){
