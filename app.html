@@ -3097,20 +3097,21 @@ function renderReportNsPanel(nsProjs,nsCols,nsData,prevDayFull,dateStr,mList,mmt
       +'</tr>'
       +'</table>';
   }
-  var bdRowsExp=[];
+  var bdRowsExp=[], coAnExp=false;
   (nsCols||[]).forEach(function(c){
     if(!prevData)return;
     var base=calcCol(c.k,prevProjs,prevData);
     var cur=calcCol(c.k,nsProjs,nsData);
     if(cur===base)return;
     var e=nsBienDong[c.k];
+    if(e&&e.an){coAnExp=true;return;} // dòng đã xoá khỏi Ghi chú (Sửa tất cả)
     var dau=cur>base?'+':'';
     bdRowsExp.push('<div style="margin-top:2px;"><b>'+c.n+'</b> ('+soBienDong(cur-base)+'): '+(e?e.nhan:'<i style="color:#999;">chưa có ghi chú</i>')+'</div>');
   });
   var _gcNs=(nsGhiChuFree!=null&&nsGhiChuFree!==undefined)?nsGhiChuFree:(typeof ghiChuTuyChinh==='string'?ghiChuTuyChinh:'');
   html+='<div style="border-top:1px solid #ddd;margin-top:8px;padding-top:5px;font-size:10px;color:#555;">'
     +'<b>Ghi chú:</b>'
-    +(bdRowsExp.length ? bdRowsExp.join('') : (!_gcNs.trim()?' Không có biến động so với ngày hôm trước':''))
+    +(bdRowsExp.length ? bdRowsExp.join('') : (!_gcNs.trim()&&!coAnExp?' Không có biến động so với ngày hôm trước':''))
     +(_gcNs.trim()?((bdRowsExp.length?'<div style="margin-top:6px;">':'<div style="margin-top:3px;">')+fmtGhiChuHtml(_gcNs)+'</div>'):'')
     +'</div>';
   el.innerHTML=html;
@@ -3189,20 +3190,21 @@ function renderReportMmtbPanel(mList,mProjs,mmtbToday,dateStr,mTotal,mmtbYesterd
     +'<div style="display:flex;justify-content:space-between;padding:1px 0;"><span style="color:#888;font-size:10px;">'+escHtmlHub(mmtbTtTen('lk'))+mmtbPhanTram(mTotal.lk,mTotal)+'</span><span style="font-weight:600;font-size:10px;">'+totArrow(mTotal.lk,totalLKy)+mTotal.lk+'</span></div>'
     +'</div>';
   html+='<div style="border-top:1px solid #ddd;margin-top:3px;padding-top:3px;display:flex;justify-content:space-between;"><span style="color:#555;">Tổng</span><span style="font-weight:700;color:#1a1a1a">'+totArrow(mTotal.hd+mTotal.hh+mTotal.lk,totalHDy+totalHHy+totalLKy)+(mTotal.hd+mTotal.hh+mTotal.lk)+'</span></div>';
-  var bdRowsExpM=[];
+  var bdRowsExpM=[], coAnExpM=false;
   mList.forEach(function(m){
     if(!ydt)return;
     var base=calcMachTotal(m.k,yProjs,ydt);
     var cur=calcMachTotal(m.k,mProjs,dt);
     if(cur===base)return;
     var e=mmtbBienDongExp[m.k];
+    if(e&&e.an){coAnExpM=true;return;} // dòng đã xoá khỏi Ghi chú (Sửa tất cả)
     var dau=cur>base?'+':'';
     bdRowsExpM.push('<div style="margin-top:2px;"><b>'+m.n+'</b> ('+soBienDong(cur-base)+'):'+(e?e.nhan:'<i style="color:#999;">chưa có ghi chú</i>')+'</div>');
   });
     var _gcM=(mmtbGhiChuFree!=null&&mmtbGhiChuFree!==undefined)?mmtbGhiChuFree:(typeof mmtbGhiChuTuyChinh==='string'?mmtbGhiChuTuyChinh:'');
   html+='<div style="border-top:1px solid #ddd;margin-top:6px;padding-top:5px;font-size:10px;color:#555;">' 
     +'<b>Ghi chú:</b>'
-    +(bdRowsExpM.length ? bdRowsExpM.join('') : (!_gcM.trim()?' Không có biến động so với ngày hôm trước':''))
+    +(bdRowsExpM.length ? bdRowsExpM.join('') : (!_gcM.trim()&&!coAnExpM?' Không có biến động so với ngày hôm trước':''))
     +(_gcM.trim()?((bdRowsExpM.length?'<div style="margin-top:6px;">':'<div style="margin-top:3px;">')+fmtGhiChuHtml(_gcM)+'</div>'):'')
     +'</div>';
   el.innerHTML=html;
@@ -5030,18 +5032,19 @@ async function renderCharts(){
   }
   // Ghi chú: liệt kê MỌI chức danh đang biến động so với hôm qua — có lý do thì hiện lý do,
   // chưa có thì hiện dòng trống để quản lý bấm vào bổ sung sau (không bắt buộc lúc lưu).
-  var bdRows=[];
+  var bdRows=[], coAn=false;
   (COLS||[]).forEach(function(c){
     if(!prevDayData)return;
     var base=tongChucDanh(c.k,prevDayData);
     var cur=tongChucDanh(c.k);
     if(cur===base)return;
     var e=bienDong[c.k];
+    if(e&&e.an){coAn=true;return;} // dòng đã xoá khỏi Ghi chú (Sửa tất cả)
     var dau=cur>base?'+':'';
     bdRows.push('<div style="margin-top:3px;cursor:pointer;" onclick="suaLyDoBienDong(\'ns\',\''+c.k+'\')" title="Bấm để nhập/sửa lý do">'
       +'<b>'+c.n+'</b> ('+soBienDong(cur-base)+'): '+(e?e.nhan:'<i style="color:#999;">chưa có ghi chú</i>')+'</div>');
   });
-  html+=htmlGhiChuBlock('ns', bdRows.length ? bdRows.join('') : '');
+  html+=htmlGhiChuBlock('ns', bdRows.length ? bdRows.join('') : (coAn?'<span></span>':''));
   el.innerHTML=html;
 }
 
@@ -5570,7 +5573,7 @@ function bdFinish(chip,text){
 function fmtGhiChuHtml(s){
   return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
 }
-// Nút Sửa tất cả / Xoá tất cả ẩn sẵn — bấm chữ "Ghi chú:" mới hiện (để chụp màn hình gọn)
+// Nút Sửa tất cả ẩn sẵn — bấm chữ "Ghi chú:" mới hiện (để chụp màn hình gọn)
 var GHI_CHU_NUT_MO={ns:false,mmtb:false};
 function ghiChuBatTatNut(module){
   GHI_CHU_NUT_MO[module]=!GHI_CHU_NUT_MO[module];
@@ -5594,9 +5597,8 @@ function htmlGhiChuBlock(module, bdRowsHtml){
   }
   return '<div style="border-top:1px solid #ddd;margin-top:8px;padding-top:5px;font-size:10px;color:#555;">'
     +'<div style="display:flex;align-items:center;gap:6px;">'
-    +'<div style="flex:1;"><b style="cursor:pointer;" onclick="ghiChuBatTatNut(\''+module+'\')" title="Bấm để hiện/ẩn nút Sửa tất cả, Xoá tất cả">Ghi chú:</b></div>'
+    +'<div style="flex:1;"><b style="cursor:pointer;" onclick="ghiChuBatTatNut(\''+module+'\')" title="Bấm để hiện/ẩn nút Sửa tất cả">Ghi chú:</b></div>'
     +'<button type="button" class="gc-nut-'+module+'"'+(GHI_CHU_NUT_MO[module]?'':' hidden')+' onclick="ghiChuSuaTatCa(\''+module+'\')" title="Sửa tất cả ghi chú (cần mật khẩu vận hành)" style="font-size:10px;padding:1px 7px;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:700;background:#fff;border:1px solid #1565c0;color:#1565c0;">✏️ Sửa tất cả</button>'
-    +'<button type="button" class="gc-nut-'+module+'"'+(GHI_CHU_NUT_MO[module]?'':' hidden')+' onclick="ghiChuXoaTatCa(\''+module+'\')" title="Xoá tất cả ghi chú (cần mật khẩu vận hành)" style="font-size:10px;padding:1px 7px;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:700;background:#fff;border:1px solid #e53935;color:#e53935;">🗑️ Xoá tất cả</button>'
     +'</div>'
     +body
     +'</div>';
@@ -5650,7 +5652,7 @@ function openGhiChuEditor(module, cur){
 }
 
 
-// ===== SỬA TẤT CẢ / XOÁ TẤT CẢ ghi chú (NS, MMTB) — cần mật khẩu vận hành =====
+// ===== SỬA TẤT CẢ ghi chú (NS, MMTB) — cần mật khẩu vận hành =====
 // Ghi chú từng dòng vẫn như cũ (bấm vào dòng, không hỏi mật khẩu).
 function ghiChuDongBienDong(module){
   var ds=[];
@@ -5680,11 +5682,15 @@ async function ghiChuSuaTatCa(module){
   var iSt='width:100%;box-sizing:border-box;border:1px solid #ccc;border-radius:8px;padding:7px 9px;font-family:inherit;font-size:14px;';
   var h='<div style="background:#fff;color:#222;width:100%;max-width:480px;max-height:85vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px;">'
     +'<div style="font-weight:800;font-size:15px;margin-bottom:6px;">✏️ Sửa tất cả ghi chú</div>'
-    +'<div style="font-size:12px;color:#666;margin-bottom:10px;">Để trống một dòng = xoá ghi chú của dòng đó.</div>';
+    +'<div style="font-size:12px;color:#666;margin-bottom:10px;">Sửa ghi chú tuỳ ý. Bấm 🗑️ để xoá hẳn dòng đó khỏi mục Ghi chú (bấm ↶ để lấy lại).</div>';
   ds.forEach(function(d,i){
     var e=store[d.k];
-    h+='<label style="display:block;font-size:13px;margin:8px 0 4px;"><b>'+fmtGhiChuHtml(d.n)+'</b> ('+soBienDong(d.cur-d.base)+')</label>'
-      +'<input type="text" id="gcall-'+i+'" style="'+iSt+'" placeholder="chưa có ghi chú">';
+    h+='<div id="gcall-dong-'+i+'">'
+      +'<label style="display:block;font-size:13px;margin:8px 0 4px;"><b>'+fmtGhiChuHtml(d.n)+'</b> ('+soBienDong(d.cur-d.base)+')<span id="gcall-nhan-'+i+'" style="color:#e53935;font-weight:700;" hidden> — đã xoá</span></label>'
+      +'<div style="display:flex;gap:6px;">'
+      +'<input type="text" id="gcall-'+i+'" style="'+iSt+'flex:1;" placeholder="chưa có ghi chú">'
+      +'<button type="button" id="gcall-x-'+i+'" title="Xoá dòng này khỏi mục Ghi chú" style="flex:0 0 auto;padding:0 12px;border-radius:8px;border:1px solid #e53935;background:#fff;color:#e53935;font-size:15px;cursor:pointer;">🗑️</button>'
+      +'</div></div>';
   });
   h+='<label style="display:block;font-size:13px;margin:12px 0 4px;"><b>Ghi chú tự do</b></label>'
     +'<textarea id="gcall-free" rows="3" style="'+iSt+'resize:vertical;"></textarea>'
@@ -5694,7 +5700,21 @@ async function ghiChuSuaTatCa(module){
     +'</div></div>';
   ov.innerHTML=h;
   document.body.appendChild(ov);
-  ds.forEach(function(d,i){ var e=store[d.k]; document.getElementById('gcall-'+i).value=e&&e.nhan?e.nhan:''; });
+  var daXoa={};
+  function veDong(i){
+    var x=!!daXoa[i], inp=document.getElementById('gcall-'+i), b=document.getElementById('gcall-x-'+i);
+    inp.disabled=x; inp.style.opacity=x?'.45':''; inp.style.textDecoration=x?'line-through':'';
+    document.getElementById('gcall-nhan-'+i).hidden=!x;
+    b.textContent=x?'↶':'🗑️'; b.title=x?'Lấy lại dòng này':'Xoá dòng này khỏi mục Ghi chú';
+    b.style.borderColor=b.style.color=x?'#1565c0':'#e53935';
+  }
+  ds.forEach(function(d,i){
+    var e=store[d.k];
+    document.getElementById('gcall-'+i).value=e&&e.nhan?e.nhan:'';
+    daXoa[i]=!!(e&&e.an);
+    veDong(i);
+    document.getElementById('gcall-x-'+i).onclick=function(){ daXoa[i]=!daXoa[i]; veDong(i); };
+  });
   document.getElementById('gcall-free').value=free;
   document.getElementById('gcall-huy').onclick=function(){ ov.remove(); };
   document.getElementById('gcall-luu').onclick=function(){
@@ -5702,8 +5722,14 @@ async function ghiChuSuaTatCa(module){
     ds.forEach(function(d,i){
       var t=(document.getElementById('gcall-'+i).value||'').trim();
       var e=store[d.k];
+      if(daXoa[i]){ // xoá hẳn dòng khỏi mục Ghi chú (không đụng số liệu)
+        if(e && e.an) return;
+        var an={ huong:d.cur>d.base?'tang':'giam', ma:'an', chiTiet:null, nhan:'', an:true, ts:new Date().toISOString(),
+                 nguoi:(module==='ns'?curUser:mmtbUser)||'', tong:d.cur };
+        store[d.k]=an; pendingStore[d.k]=an; return;
+      }
       if(!t){ if(e){ delete store[d.k]; pendingStore[d.k]=null; } return; }
-      if(e && e.nhan===t) return;
+      if(e && !e.an && e.nhan===t) return;
       var entry={ huong:d.cur>d.base?'tang':'giam', ma:'khac', chiTiet:t, nhan:t, ts:new Date().toISOString(),
                   nguoi:(module==='ns'?curUser:mmtbUser)||'', tong:d.cur };
       store[d.k]=entry; pendingStore[d.k]=entry;
@@ -5715,19 +5741,6 @@ async function ghiChuSuaTatCa(module){
     toast('✅ Đã lưu tất cả ghi chú');
   };
 }
-async function ghiChuXoaTatCa(module){
-  var p=await nhapMatKhau('🔒 Mật khẩu vận hành để xoá tất cả ghi chú:');
-  if(p===null)return;
-  if(!(await kiemTraMatKhauBaoCao(p))){alert('❌ Sai mật khẩu!');return;}
-  if(!confirm('Xoá TẤT CẢ ghi chú của báo cáo '+(module==='ns'?'Nhân sự':'MMTB')+' hôm nay (kể cả ghi chú tự do)?')) return;
-  var store=module==='ns'?bienDong:mmtbBienDong;
-  var pendingStore=module==='ns'?pendingBienDong:mmtbPendingBienDong;
-  Object.keys(store).forEach(function(k){ delete store[k]; pendingStore[k]=null; });
-  if(module==='ns') ghiChuTuyChinh=''; else mmtbGhiChuTuyChinh='';
-  ghiChuLuuVaVe(module);
-  toast('🗑️ Đã xoá tất cả ghi chú');
-}
-
 // Quản lý bấm vào 1 dòng Ghi chú đã có để SỬA lại lý do — yêu cầu đúng mật khẩu dùng chung với "Sửa ngày này"
 function suaLyDoBienDong(module,key){
   var store=module==='ns'?bienDong:mmtbBienDong;
@@ -6744,18 +6757,19 @@ function mmtbRenderCharts(){
     +'<span style="color:#555;">Tổng</span>'
     +'<span style="font-weight:700;color:#1a1a1a">'+(totalHD+totalHH+totalLK)+'</span>'
     +'</div>';
-  var bdRowsM=[];
+  var bdRowsM=[], coAnM=false;
   (mmtbMachines||[]).forEach(function(m){
     if(!mmtbPrevDayData)return;
     var base=tongLoaiMay(m.k,mmtbPrevDayData);
     var cur=tongLoaiMay(m.k);
     if(cur===base)return;
     var e=mmtbBienDong[m.k];
+    if(e&&e.an){coAnM=true;return;} // dòng đã xoá khỏi Ghi chú (Sửa tất cả)
     var dau=cur>base?'+':'';
     bdRowsM.push('<div style="margin-top:3px;cursor:pointer;" onclick="suaLyDoBienDong(\'mmtb\',\''+m.k+'\')" title="Bấm để nhập/sửa lý do">'
       +'<b>'+m.n+'</b> ('+soBienDong(cur-base)+'): '+(e?e.nhan:'<i style="color:#999;">chưa có ghi chú</i>')+'</div>');
   });
-  html+=htmlGhiChuBlock('mmtb', bdRowsM.length ? bdRowsM.join('') : '');
+  html+=htmlGhiChuBlock('mmtb', bdRowsM.length ? bdRowsM.join('') : (coAnM?'<span></span>':''));
   el.innerHTML=html;
 }
 
@@ -9600,7 +9614,7 @@ function kgTinhNs(ns){
 //  - cột lấy theo COLS hiện tại (mergeCols); so tổng từng chức danh của TẤT CẢ dự án (kể cả hỗ trợ) với
 //    ngày gần nhất trước hôm nay (như prevDayData); lý do lấy từ bienDong; cuối cùng là ghi chú tự do.
 function kgGhiChu(td,pd){
-  var dong=[];
+  var dong=[], coAn=false;
   var prevData=pd?(pd.data||pd):null;
   var cur=migrateLegacyProjKeys((td&&td.data)||{});
   var bd=(td&&td.bienDong)||{};
@@ -9609,11 +9623,12 @@ function kgGhiChu(td,pd){
     var base=tongChucDanh(c.k,prevData), now=tongChucDanh(c.k,cur);
     if(now===base) return;
     var e=bd[c.k], dif=now-base;
+    if(e&&e.an){ coAn=true; return; } // dòng đã xoá khỏi Ghi chú (Sửa tất cả)
     dong.push(c.n+' ('+(dif>0?'+':'')+dif+'): '+(e&&e.nhan?e.nhan:'chưa có ghi chú'));
   });
   var tuDo=String((td&&td.ghiChuTuyChinh)||'').trim();
   if(tuDo) dong.push(tuDo);
-  return dong.length?dong.join('\n'):'Không có biến động so với ngày hôm trước';
+  return dong.length?dong.join('\n'):(coAn?'':'Không có biến động so với ngày hôm trước');
 }
 // Số máy: đúng cách cộng của bảng MMTB hiện tại (theo từng loại máy, mọi dự án, trạng thái gộp về HĐ/HH/LK)
 function kgTinhMm(raw){
