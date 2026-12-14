@@ -4361,9 +4361,7 @@ var nsCuaToiBat=false;
 function nsCuaToiCot(){ // danh sách cột (cd_<id>) của bộ phận mình đang có trong bảng; rỗng = không áp dụng
   var bp=nsBpData&&nsBpData.cua_toi; if(bp==null||bp==='') return [];
   bp=String(bp);
-  // bộ phận tên "All" = được nhập mọi vị trí → không lọc cột
-  var bpx=(nsBpData.bo_phan||[]).find(function(x){ return String(x.id)===bp; });
-  if(bpx && String(bpx.ten||'').trim().toLowerCase()==='all') return [];
+  if(nsBpData.tat_ca) return []; // có quyền "All" (gán ở Quản lý tài khoản) = nhập được mọi cột → không lọc
   return COLS.filter(function(c){ return CD_BP[c.k]===bp; }).map(function(c){ return c.k; });
 }
 function nsCuaToiAp(){

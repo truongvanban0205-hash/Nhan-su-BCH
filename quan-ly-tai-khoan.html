@@ -1590,9 +1590,9 @@ async function loadModules(){
 }
 
 // Bộ phận của đơn vị đang mở + tài khoản nào thuộc bộ phận nào (chưa chạy SQL bo-phan → bỏ qua, ẩn cột)
-let boPhanCache = null, boPhanMap = {};
+let boPhanCache = null, boPhanMap = {}, nhapTatCaMap = null; // nhapTatCaMap: {employee_id:true} — quyền "All" (null = chưa chạy SQL bo-phan-all → ẩn ô All)
 async function loadBoPhanAdmin(){
-  boPhanCache = null; boPhanMap = {};
+  boPhanCache = null; boPhanMap = {}; nhapTatCaMap = null;
   try{
     const r1 = await sb.rpc("bo_phan_lay_danh_sach", { p_don_vi_id: window.currentAdminDonVi });
     if(r1.error) return;
@@ -1600,6 +1600,7 @@ async function loadBoPhanAdmin(){
     if(r2.error) return;
     boPhanCache = r1.data || [];
     boPhanMap = r2.data || {};
+    try{ const r3 = await sb.rpc("admin_lay_nhap_tat_ca", { p_pass: currentAdminPass, p_don_vi_id: window.currentAdminDonVi }); if(!r3.error) nhapTatCaMap = r3.data || {}; }catch(e){}
   }catch(e){}
 }
 function boPhanCell(emp){
@@ -1608,7 +1609,7 @@ function boPhanCell(emp){
   return `<td><select class="bo-phan-select" data-id="${emp.id}" style="font-size:12px;padding:4px 6px;border-radius:6px;">
     <option value="">— Chưa gán —</option>
     ${boPhanCache.map(b=>`<option value="${b.id}" ${String(cur)===String(b.id)?"selected":""}>${escapeHtml(b.ten)}</option>`).join("")}
-  </select></td>`;
+  </select>${nhapTatCaMap ? ` <label title="All: được nhập/sửa tất cả các cột báo cáo Nhân sự (sửa khi bộ phận khác nhập sai hoặc chưa nhập)" style="font-size:12px;white-space:nowrap;cursor:pointer;"><input type="checkbox" class="nhap-tat-ca-chk" data-id="${emp.id}" ${nhapTatCaMap[String(emp.id)]?"checked":""}> All</label>` : ``}</td>`;
 }
 
 async function loadAdminData(){
@@ -1715,6 +1716,18 @@ function renderAdminTable(){
       if(error){ showToast("Không gán được bộ phận: " + (error.message||"")); sel.value = truoc ? String(truoc) : ""; return; }
       if(bp) boPhanMap[String(id)] = bp; else delete boPhanMap[String(id)];
       showToast("✓ Đã gán bộ phận");
+    });
+  });
+
+  document.querySelectorAll(".nhap-tat-ca-chk").forEach(chk=>{
+    chk.addEventListener("change", async ()=>{
+      const id = parseInt(chk.dataset.id), bat = chk.checked;
+      const { error } = await sb.rpc("admin_gan_nhap_tat_ca", {
+        p_pass: currentAdminPass, p_employee_id: id, p_don_vi_id: window.currentAdminDonVi, p_bat: bat
+      });
+      if(error){ showToast("Không lưu được quyền All: " + (error.message||"")); chk.checked = !bat; return; }
+      if(bat) nhapTatCaMap[String(id)] = true; else delete nhapTatCaMap[String(id)];
+      showToast(bat ? "✓ Đã bật All: nhập được tất cả các cột" : "✓ Đã tắt All");
     });
   });
 
