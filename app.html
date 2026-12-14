@@ -1622,6 +1622,9 @@ async function kiemTraPhienBan(){
 }
 
 var GIO_HAN = { gio_han_ns_mmtb: '08:00:00', gio_han_nghiem_thu: '16:00:00' };
+// Chưa tải xong giờ khoá của đơn vị thì CHƯA được khoá theo giờ mặc định 08:00 — trước đây mở
+// Nhân sự/MMTB ngay khi app vừa hiện (lúc giờ khoá thật, ví dụ 11:00, còn đang tải) là bị khoá oan.
+var GIO_HAN_DA_TAI = false;
 async function taiGioHan(){
   try{
     var r = await rpcCoThuLai('cauhinh_lay_gio_han',{p_don_vi_id:getDonViId()||'khanh_hoa'});
@@ -1633,6 +1636,12 @@ async function taiGioHan(){
       GIO_HAN = { gio_han_ns_mmtb: d.gio_han_ns_mmtb, gio_han_nghiem_thu: d.gio_han_nghiem_thu||GIO_HAN.gio_han_nghiem_thu };
     }
   }catch(e){ console.error('[taiGioHan] Lỗi tải giờ khoá, đang dùng mặc định:', e); }
+  var lanDau=!GIO_HAN_DA_TAI;
+  GIO_HAN_DA_TAI = true;
+  // Lần đầu có giờ khoá thật: kiểm tra lại khoá/mở ngay cho màn hình đã mở sớm
+  if(lanDau){
+    try{ if(nsInited && !vDate) checkTimeLock(); if(mmtbInited && !mmtbVDate) mmtbCheckTimeLock(); }catch(e){}
+  }
   var gt=gioKhoaHienThi();
   ['lock-time-ns','lock-time-mmtb'].forEach(function(id){
     var el=document.getElementById(id);
@@ -3632,6 +3641,7 @@ async function kiemTraMatKhauBaoCao(p){
 }
 
 function isAfterCutoff(){
+  if(!GIO_HAN_DA_TAI) return false; // chưa biết giờ khoá của đơn vị -> chưa khoá (taiGioHan sẽ kiểm tra lại)
   var n=new Date();
   var p=(GIO_HAN.gio_han_ns_mmtb||'08:00:00').split(':');
   var cutoff=new Date();
