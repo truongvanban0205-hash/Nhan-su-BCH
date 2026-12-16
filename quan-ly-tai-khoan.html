@@ -332,7 +332,6 @@
       <button class="linkbtn" id="btnThongBao">🔔 Quản lý Thông báo</button>
       <button class="linkbtn" id="btnBieuTuong" onclick="moBieuTuong()">🖼 Biểu tượng</button>
       <button class="linkbtn" id="btnDonVi" style="display:none;">🏢 Khối &amp; đơn vị</button>
-      <button class="linkbtn" id="btnCauHinhNS" style="display:none;">Cấu hình Nhân sự</button>
       <button class="linkbtn" id="btnAddModule" style="display:none;">+ Thêm quyền</button>
       <button class="linkbtn" id="btnAddEmp" style="display:none;">+ Thêm nhân viên</button>
       <button class="linkbtn" id="btnImport" style="display:none;">📥 Nhập Excel</button>
@@ -478,20 +477,6 @@
   </div>
 </div>
 
-<!-- ============ MODAL ĐỔI TÊN (hỗ trợ xuống dòng tuỳ ý — Enter để xuống dòng) ============ -->
-<div class="modal-overlay" id="modalRenameText" style="z-index:1001;">
-  <div class="modal">
-    <h3 id="renameTextTitle">Đổi tên</h3>
-    <label>Nhấn Enter để xuống dòng khi cần ghi chú thêm</label>
-    <textarea id="renameTextArea" rows="4"
-      style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--panel); color:var(--text); font-family:inherit; font-size:14px; margin-bottom:12px; resize:vertical;"></textarea>
-    <div class="modal-actions">
-      <button class="btn secondary" id="btnCancelRenameText">Huỷ</button>
-      <button class="btn" id="btnSaveRenameText">Lưu</button>
-    </div>
-  </div>
-</div>
-
 <!-- ============ MODAL GIỜ KHOÁ & MẬT KHẨU BÁO CÁO (index.html) ============ -->
 <div class="modal-overlay" id="modalKhoaBaoCao">
   <div class="modal" style="max-width:440px;">
@@ -507,8 +492,8 @@
       <div style="font-weight:800; font-size:13px; margin-bottom:10px;">Giờ khoá chỉnh sửa</div>
       <label>Giờ khoá Nhân sự / MMTB</label>
       <input type="time" id="inputGioHanNSMoi">
-      <label>Giờ khoá Lịch nghiệm thu</label>
-      <input type="time" id="inputGioHanLDTMoi">
+      <!-- Lịch nghiệm thu đã bỏ: ô ẩn, chỉ giữ giá trị cũ để gửi lại khi lưu giờ khoá -->
+      <input type="time" id="inputGioHanLDTMoi" style="display:none;">
       <button class="btn small" id="btnLuuGioKhoa" style="width:100%;">Lưu giờ khoá</button>
     </div>
 
@@ -605,81 +590,6 @@
     <div class="msg" id="donViMsg" style="display:none;margin-top:10px;"></div>
     <div class="modal-actions">
       <button class="btn secondary" id="btnCloseDonVi">Đóng</button>
-    </div>
-  </div>
-</div>
-
-<!-- ============ MODAL CẤU HÌNH NHÂN SỰ (DỰ ÁN / CA LÀM VIỆC) ============ -->
-<div class="modal-overlay" id="modalCauHinh">
-  <div class="modal" style="max-width:760px;">
-    <h3>⚙️ Cấu hình chung</h3>
-    <p class="sub" style="margin-top:-6px;margin-bottom:12px;">Dự án · Ca · Tên nhóm máy — thay đổi áp dụng ngay cho báo cáo.</p>
-
-    <div style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:20px;">
-      <div style="flex:1; min-width:260px;">
-        <label>Danh sách Dự án</label>
-        <div id="listDuAn" class="cfg-list"></div>
-        <div style="display:flex; gap:6px;">
-          <input type="text" id="inputDuAnMoi" placeholder="Tên dự án mới" style="margin-bottom:0;" onkeydown="if(event.key==='Enter')document.getElementById('btnThemDuAn').click()">
-          <button class="btn small" id="btnThemDuAn">Thêm</button>
-        </div>
-      </div>
-      <div style="flex:1; min-width:260px;">
-        <label>Danh sách Loại ca (áp dụng chung mọi dự án)</label>
-        <div id="listLoaiCa" class="cfg-list"></div>
-        <div style="display:flex; gap:6px;">
-          <input type="text" id="inputCaMoi" placeholder="Tên ca mới (vd: Ca 3)" style="margin-bottom:0;" onkeydown="if(event.key==='Enter')document.getElementById('btnThemCa').click()">
-          <button class="btn small" id="btnThemCa">Thêm</button>
-        </div>
-      </div>
-    </div>
-
-    <div style="margin-bottom:20px;">
-    <div class="cfg-box">
-      <div class="cfg-box-title">🚜 Tên nhóm máy MMTB</div>
-      <p class="sub" style="margin:0 0 10px;font-size:12px;">Cột <b>SL.MMTB</b> chỉ tính <b>Máy thi công</b>. Tên nhóm sửa rồi bấm 💾. Danh sách loại máy quản lý tại <b>Báo cáo MMTB › 📐 Định biên</b>.</p>
-      <div class="cfg-grid">
-        <div>
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
-            <input type="text" id="tenNhomThiCong" value="Máy thi công" style="margin:0;flex:1;font-weight:700;font-size:13px;">
-            <button class="icon-btn" id="btnLuuTenNhomThiCong" title="Lưu tên nhóm">💾</button>
-            <span id="countMayThiCong" style="display:none;font-size:11px;color:var(--muted);">0</span>
-          </div>
-          <div id="listLoaiMayThiCong" class="cfg-list" style="display:none;"></div>
-          <div class="cfg-add" style="display:none;">
-            <input type="text" id="inputMayMoiThiCong" placeholder="Tên máy thi công mới" onkeydown="if(event.key==='Enter')document.getElementById('btnThemMayThiCong').click()">
-            <button class="btn small" id="btnThemMayThiCong">+ Thêm</button>
-          </div>
-        </div>
-        <div>
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
-            <input type="text" id="tenNhomPhuTro" value="Máy phụ trợ" style="margin:0;flex:1;font-weight:700;font-size:13px;">
-            <button class="icon-btn" id="btnLuuTenNhomPhuTro" title="Lưu tên nhóm">💾</button>
-            <span id="countMayPhuTro" style="display:none;font-size:11px;color:var(--muted);">0</span>
-          </div>
-          <div id="listLoaiMayPhuTro" class="cfg-list" style="display:none;"></div>
-          <div class="cfg-add" style="display:none;">
-            <input type="text" id="inputMayMoiPhuTro" placeholder="Tên máy phụ trợ mới" onkeydown="if(event.key==='Enter')document.getElementById('btnThemMayPhuTro').click()">
-            <button class="btn small" id="btnThemMayPhuTro">+ Thêm</button>
-          </div>
-        </div>
-      </div>
-      <div id="listLoaiMay" style="display:none;"></div>
-      <input type="hidden" id="inputMayMoi">
-      <button type="button" id="btnThemMay" style="display:none;"></button>
-    </div>
-    </div>
-
-    <label>Tên ca riêng theo từng dự án <span style="color:var(--muted); font-weight:400;">(để trống = dùng tên mặc định)</span></label>
-    <div class="table-wrap" style="max-height:260px;">
-      <table>
-        <thead><tr id="cauHinhHeadRow"></tr></thead>
-        <tbody id="cauHinhBodyRows"></tbody>
-      </table>
-    </div>
-
-    <div class="modal-actions">
-      <button class="btn secondary" id="btnCloseCauHinh">Đóng</button>
     </div>
   </div>
 </div>
@@ -970,483 +880,6 @@ const MODULE_CATALOG = [
   { nhan: "Dùng nhiều máy", ma: "nhieu_may" }
 ];
 const modalPass = document.getElementById("modalPass");
-/* ================= CẤU HÌNH NHÂN SỰ: DỰ ÁN / LOẠI CA / TÊN RIÊNG ================= */
-let duAnCache = [];
-let loaiCaCache = [];
-let tenCaRiengCache = [];
-let caAnCache = [], caAnChuaCai = false; // ca ẩn riêng từng dự án [{du_an_id, ma_ca}]
-let loaiMayCache = [];
-let tenNhomMayCache = { thi_cong: 'Máy thi công', phu_tro: 'Máy phụ trợ' };
-
-async function loadCauHinhNS(){
-  // Mỗi RPC độc lập — một cái lỗi không làm sập cả cấu hình
-  async function safeRpc(name){
-    try{
-      const r = await sb.rpc(name, { p_don_vi_id: window.currentAdminDonVi || 'khanh_hoa' });
-      if(r && r.error){ console.warn("[loadCauHinhNS]", name, r.error); return null; }
-      return r ? r.data : null;
-    }catch(e){
-      console.warn("[loadCauHinhNS]", name, e);
-      return null;
-    }
-  }
-  const [d1, d2, d3, d4, d5, d6] = await Promise.all([
-    safeRpc("cauhinh_lay_du_an"),
-    safeRpc("cauhinh_lay_loai_ca"),
-    safeRpc("cauhinh_lay_ten_ca_rieng"),
-    safeRpc("cauhinh_lay_loai_may"),
-    safeRpc("cauhinh_lay_ten_nhom_may"),
-    safeRpc("cauhinh_lay_ca_an")
-  ]);
-  caAnCache = d6 || [];
-  caAnChuaCai = d6 === null;
-  duAnCache = d1 || [];
-  duAnCache.sort(function(a,b){ return (a.thu_tu||0) - (b.thu_tu||0); });
-  loaiCaCache = d2 || [];
-  loaiCaCache.sort(function(a,b){ return (a.thu_tu||0) - (b.thu_tu||0); });
-  tenCaRiengCache = d3 || [];
-  loaiMayCache = (d4 || []).map(function(m){
-    return Object.assign({}, m, { nhom: (m.nhom === 'phu_tro' ? 'phu_tro' : 'thi_cong') });
-  });
-  loaiMayCache.sort(function(a,b){
-    var ga = a.nhom === 'phu_tro' ? 1 : 0;
-    var gb = b.nhom === 'phu_tro' ? 1 : 0;
-    if(ga !== gb) return ga - gb;
-    return (a.thu_tu||0) - (b.thu_tu||0);
-  });
-  if(d5 && d5.length){
-    d5.forEach(function(row){
-      if(row.ma && row.ten) tenNhomMayCache[row.ma] = row.ten;
-    });
-  }
-  var el1 = document.getElementById('tenNhomThiCong');
-  var el2 = document.getElementById('tenNhomPhuTro');
-  if(el1) el1.value = tenNhomMayCache.thi_cong || 'Máy thi công';
-  if(el2) el2.value = tenNhomMayCache.phu_tro || 'Máy phụ trợ';
-}
-
-// Modal đổi tên hỗ trợ xuống dòng tuỳ ý (Enter = xuống dòng) — thay cho prompt() chỉ nhập được 1 dòng.
-// Trả về Promise: resolve(text) nếu bấm Lưu, resolve(null) nếu Huỷ.
-function renameTextModal(title, defaultText){
-  return new Promise(function(resolve){
-    var overlay = document.getElementById("modalRenameText");
-    var ta = document.getElementById("renameTextArea");
-    document.getElementById("renameTextTitle").textContent = title;
-    ta.value = defaultText || "";
-    overlay.classList.add("show");
-    setTimeout(function(){ ta.focus(); ta.select(); }, 50);
-    function cleanup(){
-      overlay.classList.remove("show");
-      btnSave.removeEventListener("click", onSave);
-      btnCancel.removeEventListener("click", onCancel);
-    }
-    var btnSave = document.getElementById("btnSaveRenameText");
-    var btnCancel = document.getElementById("btnCancelRenameText");
-    function onSave(){ var v = ta.value; cleanup(); resolve(v); }
-    function onCancel(){ cleanup(); resolve(null); }
-    btnSave.addEventListener("click", onSave);
-    btnCancel.addEventListener("click", onCancel);
-  });
-}
-// Hiển thị tên có xuống dòng (\n) thành <br> khi render ra danh sách
-function nl2br(s){ return escapeHtml(s).split("\n").join("<br>"); }
-
-// Đổi vị trí 2 dự án liền kề — chỉ đổi thu_tu, không đụng dữ liệu báo cáo
-async function doiViTriDuAn(id, huong){
-  const idx = duAnCache.findIndex(x=>x.id===id);
-  if(idx < 0) return;
-  const doiIdx = idx + huong;
-  if(doiIdx < 0 || doiIdx >= duAnCache.length) return;
-  const a = duAnCache[idx];
-  const b = duAnCache[doiIdx];
-  const { error } = await sb.rpc("admin_doi_thu_tu_du_an", {
-    p_pass: currentAdminPass, p_id1: a.id, p_id2: b.id
-  });
-  if(error){ alert("Không đổi vị trí được: " + (error.message||"")); return; }
-  await loadCauHinhNS();
-  renderCauHinhAll();
-}
-
-
-async function doiViTriLoaiCa(id, huong){
-  const idx = loaiCaCache.findIndex(x=>x.id===id);
-  if(idx < 0) return;
-  const doiIdx = idx + huong;
-  if(doiIdx < 0 || doiIdx >= loaiCaCache.length) return;
-  const a = loaiCaCache[idx];
-  const b = loaiCaCache[doiIdx];
-  const { error } = await sb.rpc("admin_doi_thu_tu_loai_ca", {
-    p_pass: currentAdminPass, p_id1: a.id, p_id2: b.id
-  });
-  if(error){ alert("Không đổi vị trí ca được: " + (error.message||"")); return; }
-  await loadCauHinhNS();
-  renderCauHinhAll();
-}
-
-async function doiViTriLoaiMay(id, huong, nhom){
-  const list = loaiMayCache.filter(m => (nhom==='phu_tro') ? (m.nhom==='phu_tro') : (m.nhom!=='phu_tro'));
-  const idx = list.findIndex(x=>x.id===id);
-  if(idx < 0) return;
-  const doiIdx = idx + huong;
-  if(doiIdx < 0 || doiIdx >= list.length) return;
-  const a = list[idx];
-  const b = list[doiIdx];
-  const { error } = await sb.rpc("admin_doi_thu_tu_loai_may", {
-    p_pass: currentAdminPass, p_id1: a.id, p_id2: b.id
-  });
-  if(error){ alert("Không đổi vị trí máy được: " + (error.message||"")); return; }
-  await loadCauHinhNS();
-  renderCauHinhAll();
-}
-
-function renderListDuAn(){
-  const el = document.getElementById("listDuAn");
-  if(duAnCache.length === 0){ el.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:14px;text-align:center;">Chưa có dự án nào.</div>'; return; }
-  el.innerHTML = duAnCache.map((d, i) => `
-    <div class="cfg-item">
-      <div class="cfg-item-top">
-        <div class="cfg-item-order">
-          <button class="icon-btn" data-up-duan="${d.id}" title="Đưa lên" ${i===0?'disabled':''}>↑</button>
-          <button class="icon-btn" data-down-duan="${d.id}" title="Đưa xuống" ${i===duAnCache.length-1?'disabled':''}>↓</button>
-        </div>
-        <div class="cfg-item-name" style="${(d.an_nhansu&&d.an_mmtb)?'opacity:.5;':''}">${nl2br(d.ten)}</div>
-      </div>
-      <div class="cfg-item-actions">
-        <button class="icon-btn" data-rename-duan="${d.id}">✏️ Đổi tên</button>
-        <button class="icon-btn" data-toggle-duan-ns="${d.id}" style="${d.an_nhansu?'color:var(--bad);border-color:var(--bad);':''}">${d.an_nhansu?'🙈 NS Ẩn':'👁️ NS Hiện'}</button>
-        <button class="icon-btn" data-toggle-duan-mmtb="${d.id}" style="${d.an_mmtb?'color:var(--bad);border-color:var(--bad);':''}">${d.an_mmtb?'🙈 MMTB Ẩn':'👁️ MMTB Hiện'}</button>
-        <button class="icon-btn" data-toggle-duan-hotro="${d.id}" style="${d.ho_tro?'color:var(--blue);border-color:var(--blue);':''}" title="Dự án hỗ trợ">${d.ho_tro?'🤝 Hỗ trợ Bật':'🤝 Hỗ trợ Tắt'}</button>
-        <button class="icon-btn reject" data-del-duan="${d.id}">Xoá</button>
-      </div>
-    </div>`).join("");
-  el.querySelectorAll("[data-up-duan]").forEach(btn=>{
-    btn.addEventListener("click", ()=> doiViTriDuAn(parseInt(btn.dataset.upDuan), -1));
-  });
-  el.querySelectorAll("[data-down-duan]").forEach(btn=>{
-    btn.addEventListener("click", ()=> doiViTriDuAn(parseInt(btn.dataset.downDuan), 1));
-  });
-  el.querySelectorAll("[data-rename-duan]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.renameDuan);
-      const d = duAnCache.find(x=>x.id===id);
-      const ten = await renameTextModal(`Đổi tên dự án`, d.ten);
-      if(ten===null || !ten.trim()) return;
-      const { error } = await sb.rpc("admin_doi_ten_du_an", { p_pass: currentAdminPass, p_id: id, p_ten_moi: ten });
-      if(error){ alert("Không đổi tên được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-  el.querySelectorAll("[data-toggle-duan-ns]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.toggleDuanNs);
-      const d = duAnCache.find(x=>x.id===id);
-      const { error } = await sb.rpc("admin_an_hien_du_an_nhansu", { p_pass: currentAdminPass, p_id: id, p_an: !d.an_nhansu });
-      if(error){ alert("Không thao tác được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-  el.querySelectorAll("[data-toggle-duan-mmtb]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.toggleDuanMmtb);
-      const d = duAnCache.find(x=>x.id===id);
-      const { error } = await sb.rpc("admin_an_hien_du_an_mmtb", { p_pass: currentAdminPass, p_id: id, p_an: !d.an_mmtb });
-      if(error){ alert("Không thao tác được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-  el.querySelectorAll("[data-toggle-duan-hotro]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.toggleDuanHotro);
-      const d = duAnCache.find(x=>x.id===id);
-      const { error } = await sb.rpc("admin_dat_ho_tro_du_an", { p_pass: currentAdminPass, p_id: id, p_ho_tro: !d.ho_tro });
-      if(error){ alert("Không thao tác được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-  el.querySelectorAll("[data-del-duan]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.delDuan);
-      const d = duAnCache.find(x=>x.id===id);
-      if(!confirm(`Xoá dự án "${d.ten}"?`)) return;
-      const { error } = await sb.rpc("admin_xoa_du_an", { p_pass: currentAdminPass, p_id: id });
-      if(error){ alert("Không xoá được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-}
-
-function renderListLoaiCa(){
-  const el = document.getElementById("listLoaiCa");
-  if(!el) return;
-  if(loaiCaCache.length === 0){ el.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:14px;text-align:center;">Chưa có ca nào.</div>'; return; }
-  el.innerHTML = loaiCaCache.map((c, i) => `
-    <div class="cfg-item" style="${c.an?'opacity:.55;':''}">
-      <div class="cfg-item-top">
-        <div class="cfg-item-order">
-          <button class="icon-btn" data-up-ca="${c.id}" title="Đưa lên" ${i===0?'disabled':''}>↑</button>
-          <button class="icon-btn" data-down-ca="${c.id}" title="Đưa xuống" ${i===loaiCaCache.length-1?'disabled':''}>↓</button>
-        </div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:${c.la_nghi?'var(--bad)':'var(--muted)'};cursor:pointer;white-space:nowrap;margin:0;flex-shrink:0;">
-          <input type="radio" name="loaiNghi" value="${c.id}" data-set-nghi="${c.id}" ${c.la_nghi?'checked':''}>
-          Nghỉ
-        </label>
-        <div class="cfg-item-name">${nl2br(c.ten_mac_dinh)}${c.an?' <span style="color:var(--bad);font-size:11px;">— đang ẩn</span>':''}</div>
-      </div>
-      <div class="cfg-item-actions">
-        <button class="icon-btn" data-rename-ca="${c.id}">✏️ Đổi tên</button>
-        <button class="icon-btn" data-toggle-ca="${c.id}">${c.an?'👁️ Hiện':'🙈 Ẩn'}</button>
-        <button class="icon-btn reject" data-del-ca="${c.id}">Xoá</button>
-      </div>
-    </div>`).join("");
-  el.querySelectorAll("[data-up-ca]").forEach(btn=>{
-    btn.addEventListener("click", ()=> doiViTriLoaiCa(parseInt(btn.dataset.upCa), -1));
-  });
-  el.querySelectorAll("[data-down-ca]").forEach(btn=>{
-    btn.addEventListener("click", ()=> doiViTriLoaiCa(parseInt(btn.dataset.downCa), 1));
-  });
-  el.querySelectorAll("[data-set-nghi]").forEach(radio=>{
-    radio.addEventListener("change", async ()=>{
-      const id = parseInt(radio.dataset.setNghi);
-      const { error } = await sb.rpc("admin_dat_loai_nghi", { p_pass: currentAdminPass, p_id: id });
-      if(error){ showToast("Không đặt được, thử lại."); return; }
-      showToast("✓ Đã đặt \"" + loaiCaCache.find(x=>x.id===id).ten_mac_dinh + "\" là loại Nghỉ");
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-  el.querySelectorAll("[data-rename-ca]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.renameCa);
-      const c = loaiCaCache.find(x=>x.id===id);
-      const ten = await renameTextModal(`Đổi tên ca`, c.ten_mac_dinh);
-      if(ten===null || !ten.trim()) return;
-      const { error } = await sb.rpc("admin_doi_ten_ca", { p_pass: currentAdminPass, p_id: id, p_ten_moi: ten });
-      if(error){ alert("Không đổi tên được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-  el.querySelectorAll("[data-toggle-ca]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.toggleCa);
-      const c = loaiCaCache.find(x=>x.id===id);
-      const { error } = await sb.rpc("admin_an_hien_ca", { p_pass: currentAdminPass, p_id: id, p_an: !c.an });
-      if(error){ alert("Không thao tác được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-  el.querySelectorAll("[data-del-ca]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.delCa);
-      const c = loaiCaCache.find(x=>x.id===id);
-      if(!confirm(`Xoá loại ca "${c.ten_mac_dinh}" khỏi TẤT CẢ dự án?`)) return;
-      const { error } = await sb.rpc("admin_xoa_loai_ca", { p_pass: currentAdminPass, p_id: id });
-      if(error){ alert("Không xoá được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-}
-
-function renderTenCaRieng(){
-  const head = document.getElementById("cauHinhHeadRow");
-  head.innerHTML = `<th>Dự án</th>` + loaiCaCache.map(c=>`<th>${escapeHtml(c.ten_mac_dinh)}</th>`).join("");
-  const body = document.getElementById("cauHinhBodyRows");
-  body.innerHTML = duAnCache.map(d=>{
-    const cells = loaiCaCache.map(c=>{
-      const found = tenCaRiengCache.find(t=>t.du_an===d.ten && t.ma_ca===c.ma);
-      const val = found ? found.ten_rieng : "";
-      const an = caAnCache.some(x=>Number(x.du_an_id)===Number(d.id) && x.ma_ca===c.ma);
-      // nút ẩn/hiện ca RIÊNG cho dự án này (VD dự án hỗ trợ chỉ cần 1 hàng số lượng)
-      return `<td><div style="display:flex;align-items:center;gap:4px;${an?'opacity:.55;':''}">
-        <input type="text" data-duan="${escapeHtml(d.ten)}" data-ma="${escapeHtml(c.ma)}" class="ten-rieng-input"
-        placeholder="${escapeHtml(c.ten_mac_dinh)}" value="${escapeHtml(val)}" style="margin:0;padding:6px 8px;font-size:12px;width:96px;${an?'text-decoration:line-through;':''}">
-        <button class="icon-btn" data-ca-an="${d.id}" data-ma="${escapeHtml(c.ma)}" title="${an?'Đang ẩn ở dự án này — bấm để hiện':'Bấm để ẩn ca này ở riêng dự án này'}"
-          style="padding:4px 6px;font-size:12px;${an?'color:var(--bad);border-color:var(--bad);':''}">${an?'🙈':'👁️'}</button></div></td>`;
-    }).join("");
-    return `<tr><td>${escapeHtml(d.ten)}</td>${cells}</tr>`;
-  }).join("");
-
-  body.querySelectorAll("[data-ca-an]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      if(caAnChuaCai){ alert("Chưa cài tính năng ẩn ca theo dự án: cần chạy file sql/an-ca-theo-du-an.sql trong Supabase."); return; }
-      const duAnId = Number(btn.dataset.caAn), ma = btn.dataset.ma;
-      const dangAn = caAnCache.some(x=>Number(x.du_an_id)===duAnId && x.ma_ca===ma);
-      if(!dangAn){
-        const conHien = loaiCaCache.filter(c=>!caAnCache.some(x=>Number(x.du_an_id)===duAnId && x.ma_ca===c.ma));
-        if(conHien.length<=1){ alert("Mỗi dự án phải còn ít nhất 1 ca hiện."); return; }
-        const d = duAnCache.find(x=>Number(x.id)===duAnId), c = loaiCaCache.find(x=>x.ma===ma);
-        if(!confirm(`Ẩn ca "${c?c.ten_mac_dinh:ma}" ở riêng dự án "${d?d.ten:''}"?\n(Số đã nhập trước đây ở ca này KHÔNG bị xoá, vẫn được tính vào tổng; bấm lại để hiện.)`)) return;
-      }
-      const { error } = await sb.rpc("admin_an_hien_ca_du_an", { p_pass: currentAdminPass, p_don_vi_id: window.currentAdminDonVi || 'khanh_hoa', p_du_an_id: duAnId, p_ma_ca: ma, p_an: !dangAn });
-      if(error){ alert("Không lưu được: " + (error.message||"")); return; }
-      if(dangAn) caAnCache = caAnCache.filter(x=>!(Number(x.du_an_id)===duAnId && x.ma_ca===ma));
-      else caAnCache.push({ du_an_id: duAnId, ma_ca: ma });
-      showToast(dangAn ? "✓ Đã hiện lại ca" : "✓ Đã ẩn ca ở dự án này");
-      renderTenCaRieng();
-    });
-  });
-
-  body.querySelectorAll(".ten-rieng-input").forEach(inp=>{
-    inp.addEventListener("change", async ()=>{
-      const { error } = await sb.rpc("admin_luu_ten_ca_rieng", {
-        p_pass: currentAdminPass, p_du_an: inp.dataset.duan, p_ma_ca: inp.dataset.ma, p_ten_rieng: inp.value.trim(), p_don_vi_id: window.currentAdminDonVi || 'khanh_hoa'
-      });
-      if(error) showToast("Không lưu được tên ca này.");
-      else showToast("✓ Đã lưu");
-    });
-  });
-}
-
-function renderCauHinhAll(){
-  renderListDuAn();
-  renderListLoaiCa();
-  renderListLoaiMay();
-  renderTenCaRieng();
-}
-
-function bindLoaiMayList(el, list, nhom){
-  if(!el) return;
-  if(!list.length){
-    el.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:14px;text-align:center;">Chưa có máy nào.</div>';
-    return;
-  }
-  el.innerHTML = list.map((m, i) => `
-    <div class="cfg-item" style="${m.an?'opacity:.55;':''}">
-      <div class="cfg-item-top">
-        <div class="cfg-item-order">
-          <button class="icon-btn" data-up-may="${m.id}" title="Đưa lên" ${i===0?'disabled':''}>↑</button>
-          <button class="icon-btn" data-down-may="${m.id}" title="Đưa xuống" ${i===list.length-1?'disabled':''}>↓</button>
-        </div>
-        <div class="cfg-item-name">${nl2br(m.ten)}${m.mac_dinh?' <span style="color:var(--muted);font-size:11px;font-weight:500;">(mặc định)</span>':''}${m.an?' <span style="color:var(--bad);font-size:11px;">— đang ẩn</span>':''}</div>
-      </div>
-      <div class="cfg-item-actions">
-        <button class="icon-btn" data-rename-may="${m.id}">✏️ Đổi tên</button>
-        <button class="icon-btn" data-toggle-may="${m.id}">${m.an?'👁️ Hiện':'🙈 Ẩn'}</button>
-        <button class="icon-btn" data-move-may="${m.id}" title="Chuyển sang nhóm kia">${m.nhom==='phu_tro'?'← Thi công':'→ Phụ trợ'}</button>
-        ${m.mac_dinh?'':`<button class="icon-btn reject" data-del-may="${m.id}">Xoá</button>`}
-      </div>
-    </div>`).join("");
-  el.querySelectorAll("[data-up-may]").forEach(btn=>{
-    btn.addEventListener("click", ()=> doiViTriLoaiMay(parseInt(btn.dataset.upMay), -1, nhom));
-  });
-  el.querySelectorAll("[data-down-may]").forEach(btn=>{
-    btn.addEventListener("click", ()=> doiViTriLoaiMay(parseInt(btn.dataset.downMay), 1, nhom));
-  });
-  el.querySelectorAll("[data-rename-may]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.renameMay);
-      const m = loaiMayCache.find(x=>x.id===id);
-      const ten = await renameTextModal(`Đổi tên loại máy`, m.ten);
-      if(ten===null || !ten.trim()) return;
-      const { error } = await sb.rpc("admin_doi_ten_loai_may", { p_pass: currentAdminPass, p_id: id, p_ten_moi: ten });
-      if(error){ alert("Không đổi tên được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-  el.querySelectorAll("[data-toggle-may]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.toggleMay);
-      const m = loaiMayCache.find(x=>x.id===id);
-      const { error } = await sb.rpc("admin_an_hien_loai_may", { p_pass: currentAdminPass, p_id: id, p_an: !m.an });
-      if(error){ alert("Không thao tác được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-  el.querySelectorAll("[data-move-may]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.moveMay);
-      const m = loaiMayCache.find(x=>x.id===id);
-      const nhomMoi = m.nhom === 'phu_tro' ? 'thi_cong' : 'phu_tro';
-      const { error } = await sb.rpc("admin_doi_nhom_loai_may", { p_pass: currentAdminPass, p_id: id, p_nhom: nhomMoi });
-      if(error){ alert("Không chuyển nhóm được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-  el.querySelectorAll("[data-del-may]").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      const id = parseInt(btn.dataset.delMay);
-      const m = loaiMayCache.find(x=>x.id===id);
-      if(!confirm(`Xoá loại máy "${m.ten}"?`)) return;
-      const { error } = await sb.rpc("admin_xoa_loai_may", { p_pass: currentAdminPass, p_id: id });
-      if(error){ alert("Không xoá được."); return; }
-      await loadCauHinhNS(); renderCauHinhAll();
-    });
-  });
-}
-
-function renderListLoaiMay(){
-  const thiCong = loaiMayCache.filter(m => m.nhom !== 'phu_tro');
-  const phuTro = loaiMayCache.filter(m => m.nhom === 'phu_tro');
-  const c1 = document.getElementById('countMayThiCong');
-  const c2 = document.getElementById('countMayPhuTro');
-  if(c1) c1.textContent = String(thiCong.length);
-  if(c2) c2.textContent = String(phuTro.length);
-  bindLoaiMayList(document.getElementById('listLoaiMayThiCong'), thiCong, 'thi_cong');
-  bindLoaiMayList(document.getElementById('listLoaiMayPhuTro'), phuTro, 'phu_tro');
-}
-
-async function themLoaiMay(nhom, inputId){
-  const ten = document.getElementById(inputId).value.trim();
-  if(!ten){ alert("Vui lòng nhập tên loại máy."); return; }
-  const { error } = await sb.rpc("admin_them_loai_may", { p_pass: currentAdminPass, p_ten: ten, p_nhom: nhom, p_don_vi_id: window.currentAdminDonVi || 'khanh_hoa' });
-  if(error){ alert("Không thêm được: " + (error.message||"")); return; }
-  document.getElementById(inputId).value = "";
-  await loadCauHinhNS(); renderCauHinhAll();
-}
-
-(function(){
-  function on(id, fn){ var el=document.getElementById(id); if(el) el.addEventListener("click", fn); }
-  on("btnThemMayThiCong", ()=> themLoaiMay('thi_cong', 'inputMayMoiThiCong'));
-  on("btnThemMayPhuTro", ()=> themLoaiMay('phu_tro', 'inputMayMoiPhuTro'));
-  on("btnThemMay", ()=> themLoaiMay('thi_cong', 'inputMayMoiThiCong'));
-})();
-
-async function luuTenNhomMay(ma, inputId){
-  const ten = document.getElementById(inputId).value.trim();
-  if(!ten){ alert("Tên nhóm không được trống."); return; }
-  const { error } = await sb.rpc("admin_luu_ten_nhom_may", { p_pass: currentAdminPass, p_ma: ma, p_ten: ten, p_don_vi_id: window.currentAdminDonVi || 'khanh_hoa' });
-  if(error){ alert("Không lưu tên nhóm được."); return; }
-  tenNhomMayCache[ma] = ten;
-  showToast("✓ Đã lưu tên nhóm");
-}
-(function(){
-  function on(id, fn){ var el=document.getElementById(id); if(el) el.addEventListener("click", fn); }
-  on("btnLuuTenNhomThiCong", ()=> luuTenNhomMay('thi_cong', 'tenNhomThiCong'));
-  on("btnLuuTenNhomPhuTro", ()=> luuTenNhomMay('phu_tro', 'tenNhomPhuTro'));
-})();
-
-document.getElementById("btnCauHinhNS").addEventListener("click", async ()=>{
-  // Luôn mở modal; lỗi tải cấu hình không chặn vào màn hình
-  document.getElementById("modalCauHinh").classList.add("show");
-  try{
-    await loadCauHinhNS();
-    renderCauHinhAll();
-  }catch(e){
-    console.error("[CauHinhNS]", e);
-    alert("Không tải đủ cấu hình (kiểm tra SQL/RPC). Vẫn có thể xem giao diện.\n" + (e && e.message ? e.message : e));
-  }
-});
-document.getElementById("btnCloseCauHinh").addEventListener("click", ()=>{
-  document.getElementById("modalCauHinh").classList.remove("show");
-});
-
-document.getElementById("btnThemDuAn").addEventListener("click", async ()=>{
-  const ten = document.getElementById("inputDuAnMoi").value.trim();
-  if(!ten){ alert("Vui lòng nhập tên dự án."); return; }
-  const { error } = await sb.rpc("admin_them_du_an", { p_pass: currentAdminPass, p_ten: ten, p_don_vi_id: window.currentAdminDonVi || 'khanh_hoa' });
-  if(error){ alert("Không thêm được (có thể trùng tên)."); return; }
-  document.getElementById("inputDuAnMoi").value = "";
-  await loadCauHinhNS(); renderCauHinhAll();
-});
-
-document.getElementById("btnThemCa").addEventListener("click", async ()=>{
-  const ten = document.getElementById("inputCaMoi").value.trim();
-  if(!ten){ alert("Vui lòng nhập tên ca."); return; }
-  const ma = "ca_" + Date.now();
-  const { error } = await sb.rpc("admin_them_loai_ca", { p_pass: currentAdminPass, p_ma: ma, p_ten_mac_dinh: ten, p_don_vi_id: window.currentAdminDonVi || 'khanh_hoa' });
-  if(error){ alert("Không thêm được."); return; }
-  document.getElementById("inputCaMoi").value = "";
-  await loadCauHinhNS(); renderCauHinhAll();
-});
-
 /* ================= QUẢN LÝ THÔNG BÁO (gộp: giờ hạn + thông báo chung) ================= */
 async function loadThongBaoHienTai(){
   const el = document.getElementById("tbHienTai");
@@ -1936,10 +1369,10 @@ document.getElementById("btnLuuGioKhoa").addEventListener("click", async ()=>{
   const gioLDT = document.getElementById("inputGioHanLDTMoi").value;
   // Đã vào Quản lý chung (đúng mật khẩu Quản lý chung) thì không hỏi lại — dùng luôn mật khẩu đã đăng nhập
   const pass = currentAdminPass;
-  if(!gioNS || !gioLDT){ showMsg(errEl,"bad","Vui lòng chọn đầy đủ 2 mốc giờ khoá."); return; }
+  if(!gioNS){ showMsg(errEl,"bad","Vui lòng chọn giờ khoá."); return; }
   if(!pass){ showMsg(errEl,"bad","Phiên Quản lý chung đã hết, vui lòng đăng nhập lại."); return; }
   const { data, error } = await sb.rpc("baocao_luu_gio_han", {
-    p_pass: pass, p_gio_han_ns_mmtb: gioNS + ":00", p_gio_han_nghiem_thu: gioLDT + ":00", p_don_vi_id: window.currentAdminDonVi || ""
+    p_pass: pass, p_gio_han_ns_mmtb: gioNS + ":00", p_gio_han_nghiem_thu: (gioLDT || "16:00") + ":00", p_don_vi_id: window.currentAdminDonVi || ""
   });
   if(error || !data){ showMsg(errEl,"bad","Không lưu được giờ khoá, vui lòng thử lại."); return; }
   showToast("✓ Đã lưu giờ khoá mới — trang Báo cáo sẽ áp dụng ngay lần tải tiếp theo.");
@@ -2235,7 +1668,7 @@ function showAdminUnitPick(){
   document.getElementById('adminUnitPick').style.display = 'block';
   document.getElementById('adminUnitWork').style.display = 'none';
   document.getElementById('btnBackAdminUnits').style.display = 'none';
-  ['btnCauHinhNS','btnAddModule','btnAddEmp','btnImport','btnImportDanhBa','btnExport','btnKhoaBaoCao'].forEach(function(id){
+  ['btnAddModule','btnAddEmp','btnImport','btnImportDanhBa','btnExport','btnKhoaBaoCao'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.style.display='none';
   });
   var sub=document.getElementById('adminSubTitle');
@@ -2388,7 +1821,7 @@ async function enterAdminUnit(id){
   document.getElementById('adminUnitPick').style.display = 'none';
   document.getElementById('adminUnitWork').style.display = 'block';
   document.getElementById('btnBackAdminUnits').style.display = 'inline-flex';
-  ['btnCauHinhNS','btnAddModule','btnAddEmp','btnImport','btnImportDanhBa','btnExport','btnKhoaBaoCao'].forEach(function(idb){
+  ['btnAddModule','btnAddEmp','btnImport','btnImportDanhBa','btnExport','btnKhoaBaoCao'].forEach(function(idb){
     var el=document.getElementById(idb); if(el) el.style.display='';
   });
   var sub=document.getElementById('adminSubTitle');
