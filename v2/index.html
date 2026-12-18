@@ -276,11 +276,36 @@ nav.duoi button.chon{color:var(--chinh)}
 .the{box-shadow:none}
 .anh-dai-dien{background:var(--be-mat-2);color:var(--chu)}
 .chon-3 button.chon{box-shadow:none;border:1px solid var(--vien)}
+
+/* ===================== TRANG CHỦ THEO BỐ CỤC MẪU ===================== */
+body.o-trang-chu .thanh-tren{display:none}
+.chao{padding:calc(env(safe-area-inset-top) + 18px) 4px 14px}
+.xin-chao{font-size:1.35em;font-weight:500}
+.xin-chao b{font-weight:700}
+.dv-ngay{border:0;background:transparent;padding:4px 0;color:var(--chu-phu);font-size:.9em;cursor:pointer;text-align:left;min-height:36px}
+.mui-nho{margin-left:4px;font-size:.75em}
+.o-tim{display:flex;align-items:center;gap:10px;background:var(--be-mat);border:1px solid var(--vien);border-radius:12px;padding:0 14px;min-height:48px;margin-bottom:6px}
+.o-tim .icon{width:20px;height:20px;color:var(--chu-mo);flex-shrink:0}
+.o-tim input{flex:1;border:0;background:transparent;font:inherit;color:var(--chu);outline:none;min-height:46px}
+#kq-tim{margin-top:8px}
+.phan-he{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.o-lon{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--be-mat);border:1px solid var(--vien);border-radius:14px;padding:16px;min-height:132px;cursor:pointer}
+.o-lon:active,.o-nho:active{background:var(--be-mat-2)}
+.o-lon .icon{width:30px;height:30px;color:var(--chu-phu);margin-bottom:6px}
+.o-lon b{font-weight:600}
+.o-lon small{color:var(--chu-phu);font-size:.82em;line-height:1.35}
+.nhanh{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.o-nho{display:flex;align-items:center;gap:10px;background:var(--be-mat);border:1px solid var(--vien);border-radius:12px;padding:12px;min-height:56px;text-align:left;cursor:pointer;font-size:.92em}
+.o-nho .icon{width:22px;height:22px;color:var(--chu-phu);flex-shrink:0}
+#can-xu-ly .dong{min-height:56px}
+#han-nhap.da-khoa{color:var(--do)}
+#can-xu-ly .dong.canh .icon{color:var(--do)}
+#can-xu-ly .dong.xong .icon{color:var(--xanh)}
 /* Kéo để làm mới */
 .keo-lam-moi{height:0;overflow:hidden;display:grid;place-items:center;color:var(--chu-phu);font-size:.85em;transition:height .15s}
 </style>
 </head>
-<body>
+<body class="o-trang-chu">
 
 <header class="thanh-tren">
   <button class="ten-dv" id="chip-dv" type="button" onclick="moChonDonVi()"><span id="ten-dv">…</span><span class="mui" id="mui-dv"></span></button>
@@ -290,19 +315,35 @@ nav.duoi button.chon{color:var(--chinh)}
 <div class="keo-lam-moi" id="keo-lam-moi">Kéo xuống để làm mới</div>
 
 <main>
-  <!-- ============ TRANG CHỦ: chỉ những việc dùng hằng ngày ============ -->
+  <!-- ============ TRANG CHỦ (bố cục: lời chào · tìm chức năng · phân hệ · truy cập nhanh · cần xử lý) ============ -->
   <section class="man dang-mo" id="man-trang-chu">
-    <div class="dau-trang">
-      <div class="ngay" id="ngay-hom-nay"></div>
-      <div class="han" id="han-nhap">Đang tải…</div>
+    <div class="chao">
+      <div class="xin-chao">Xin chào, <b id="ten-chao">…</b></div>
+      <button type="button" class="dv-ngay" onclick="moChonDonVi()"><span id="dv-chao">…</span><span class="mui-nho" id="mui-chao"></span> · <span id="ngay-hom-nay"></span></button>
     </div>
-    <div class="nhom">
-      <button type="button" class="dong" onclick="moMay('ns')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2"/></svg><span class="giua"><b>Nhân sự</b><small id="tt-ns">Đang tải…</small></span><span class="mui">›</span></button>
-      <button type="button" class="dong" onclick="moMay('mmtb')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="1"/><path d="M14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="giua"><b>Máy móc thiết bị</b><small id="tt-mmtb">Đang tải…</small></span><span class="mui">›</span></button>
-    </div>
-    <div class="nhom">
-      <button type="button" class="dong" onclick="moXuat()"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 11v6M9 14l3 3 3-3"/></svg><span class="giua"><b>Xuất báo cáo</b><small>Ảnh, PDF, Excel</small></span><span class="mui">›</span></button>
-      <button type="button" class="dong" onclick="moMay('danh-ba')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg><span class="giua"><b>Danh bạ</b><small>Liên hệ nội bộ</small></span><span class="mui">›</span></button>
+
+    <label class="o-tim"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="tim-cn" type="search" placeholder="Tìm chức năng" autocomplete="off"></label>
+    <div class="nhom an" id="kq-tim"></div>
+
+    <div id="khoi-chinh">
+      <div class="tieu-de-muc">Phân hệ</div>
+      <div class="phan-he">
+        <button type="button" class="o-lon" onclick="moMay('ns')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2"/></svg><b>Nhân sự</b><small id="tt-ns">Đang tải…</small></button>
+        <button type="button" class="o-lon" onclick="moMay('mmtb')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="1"/><path d="M14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><b>Máy móc thiết bị</b><small id="tt-mmtb">Đang tải…</small></button>
+      </div>
+
+      <div class="tieu-de-muc">Truy cập nhanh</div>
+      <div class="nhanh">
+        <button type="button" class="o-nho" onclick="moMay('xuat-day-du')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 11v6M9 14l3 3 3-3"/></svg><span>Báo cáo đầy đủ</span></button>
+        <button type="button" class="o-nho" onclick="moMay('xuat-gon')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Báo cáo gọn</span></button>
+        <button type="button" class="o-nho" onclick="moMay('xuat-khoi')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Tổng hợp khối</span></button>
+        <button type="button" class="o-nho" onclick="moMay('danh-ba')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg><span>Danh bạ</span></button>
+      </div>
+
+      <div class="tieu-de-muc">Cần bạn xử lý</div>
+      <div class="nhom" id="can-xu-ly">
+        <div class="dong"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="giua"><b id="han-nhap">Đang tải…</b></span></div>
+      </div>
     </div>
   </section>
 
@@ -431,6 +472,7 @@ function moMan(ten){
   document.getElementById('tieu-de').textContent = TIEU_DE[ten] || '';
   window.scrollTo(0, 0);
   moBanTin(ten === 'ban-tin');
+  document.body.classList.toggle('o-trang-chu', ten === 'trang-chu');
   try{ history.replaceState(null, '', location.pathname + '#' + ten); }catch(e){}
 }
 document.getElementById('nav-duoi').addEventListener('click', function(e){
@@ -510,6 +552,8 @@ function datDonVi(d, imLang){
   }catch(e){}
   document.getElementById('ten-dv').textContent = DON_VI.ten;
   document.getElementById('mui-dv').textContent = DS_DON_VI.length > 1 ? '▾' : '';
+  document.getElementById('dv-chao').textContent = DON_VI.ten;
+  document.getElementById('mui-chao').textContent = DS_DON_VI.length > 1 ? '▾' : '';
   document.getElementById('toi-dv').textContent = DON_VI.ten;
   if(!imLang){ thongBao('Đã chuyển sang ' + DON_VI.ten); rung(); }
 }
@@ -668,7 +712,7 @@ function veGioKhoa(cfg){
   var el = document.getElementById('han-nhap');
   clearInterval(henKhoa);
   var m = cfg.gioHan && /^(\d{1,2}):(\d{2})/.exec(cfg.gioHan);
-  if(!m){ el.className = 'han'; el.textContent = ''; return; }
+  if(!m){ el.className = 'han'; el.textContent = 'Chưa đặt giờ khoá báo cáo'; return; }
   function capNhat(){
     var han = new Date(); han.setHours(+m[1], +m[2], 0, 0);
     var con = Math.round((han - new Date()) / 60000);
@@ -706,7 +750,54 @@ async function taiTrangChu(){
   tMm.textContent = (rawMm && mm.tong > 0)
     ? 'Hôm nay ' + dinhDangSo(mm.tong) + ' máy · hư hỏng ' + dinhDangSo(mm.hh)
     : 'Hôm nay chưa nhập';
+  veCanXuLy(!!(rawNs && ns.tong + ns.hoTro > 0), !!(rawMm && mm.tong > 0));
 }
+
+// "Cần bạn xử lý": hạn nhập + báo cáo hôm nay còn thiếu (bấm vào là mở đúng màn nhập)
+var IC_CANH = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>', IC_OK = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>';
+function veCanXuLy(coNs, coMm){
+  var hop = document.getElementById('can-xu-ly');
+  hop.querySelectorAll('.them').forEach(function(x){ x.remove(); });
+  function dong(lop, ic, chu, viec){
+    var b = document.createElement(viec ? 'button' : 'div');
+    b.className = 'dong them ' + lop; if(viec){ b.type = 'button'; b.onclick = function(){ moMay(viec); }; }
+    b.innerHTML = ic + '<span class="giua"><b>' + esc(chu) + '</b></span>' + (viec ? '<span class="mui">›</span>' : '');
+    hop.appendChild(b);
+  }
+  if(!coNs) dong('canh', IC_CANH, 'Nhân sự hôm nay chưa nhập', 'ns');
+  if(!coMm) dong('canh', IC_CANH, 'MMTB hôm nay chưa nhập', 'mmtb');
+  if(coNs && coMm) dong('xong', IC_OK, 'Đã nhập đủ Nhân sự và MMTB hôm nay', null);
+}
+
+/* ---------- Tìm chức năng ---------- */
+var DS_CHUC_NANG = [
+  { ten:'Nhân sự', phu:'Nhập, sửa báo cáo nhân sự', tu:'nhan su bao cao nhap sua dinh bien ghi chu', chay:function(){ moMay('ns'); } },
+  { ten:'Máy móc thiết bị', phu:'Nhập, sửa báo cáo MMTB, hư hỏng', tu:'mmtb may moc thiet bi hu hong', chay:function(){ moMay('mmtb'); } },
+  { ten:'Báo cáo đầy đủ', phu:'Xuất ảnh, PDF, Excel', tu:'xuat bao cao day du anh pdf excel', chay:function(){ moMay('xuat-day-du'); } },
+  { ten:'Báo cáo gọn', phu:'Xuất ảnh, PDF, Excel', tu:'xuat bao cao gon', chay:function(){ moMay('xuat-gon'); } },
+  { ten:'Tổng hợp khối', phu:'Xuất báo cáo nhiều đơn vị', tu:'tong hop khoi xuat', chay:function(){ moMay('xuat-khoi'); } },
+  { ten:'Danh bạ', phu:'Liên hệ nội bộ', tu:'danh ba lien he so dien thoai', chay:function(){ moMay('danh-ba'); } },
+  { ten:'Tin nhắn', phu:'Nhắn tin, gọi điện', tu:'tin nhan chat goi dien', chay:function(){ moTinNhan(); } },
+  { ten:'Bản tin', phu:'Tin tức, thông báo', tu:'ban tin thong bao', chay:function(){ moMan('ban-tin'); } },
+  { ten:'Đổi đơn vị', phu:'Chọn đơn vị làm việc', tu:'doi don vi chon', chay:function(){ moChonDonVi(); } },
+  { ten:'Quản lý tài khoản', phu:'Đổi PIN, thông tin cá nhân', tu:'quan ly tai khoan doi pin mat khau', chay:function(){ location.href = 'quan-ly-tai-khoan.html'; } },
+  { ten:'Sáng / Tối, cỡ chữ', phu:'Cài đặt giao diện', tu:'sang toi giao dien co chu', chay:function(){ moMan('toi'); } },
+  { ten:'Giao diện cũ', phu:'Mở app theo giao diện trước đây', tu:'giao dien cu', chay:function(){ location.href = 'index.html?cu=1'; } }
+];
+function boDau(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
+document.getElementById('tim-cn').addEventListener('input', function(){
+  var q = boDau(this.value).trim(), kq = document.getElementById('kq-tim'), chinh = document.getElementById('khoi-chinh');
+  if(!q){ kq.classList.add('an'); chinh.classList.remove('an'); kq.innerHTML = ''; return; }
+  var ds = DS_CHUC_NANG.filter(function(c){ return (boDau(c.ten) + ' ' + c.tu).indexOf(q) >= 0; });
+  chinh.classList.add('an'); kq.classList.remove('an');
+  kq.innerHTML = ds.length ? '' : '<div class="dong"><span class="giua"><small>Không thấy chức năng nào</small></span></div>';
+  ds.forEach(function(c){
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'dong';
+    b.innerHTML = '<span class="giua"><b>' + esc(c.ten) + '</b><small>' + esc(c.phu) + '</small></span><span class="mui">›</span>';
+    b.onclick = function(){ var o = document.getElementById('tim-cn'); o.value = ''; o.dispatchEvent(new Event('input')); o.blur(); c.chay(); };
+    kq.appendChild(b);
+  });
+});
 
 function moXuat(){
   moNganKeo('<h3>Xuất báo cáo</h3>'
@@ -902,6 +993,7 @@ async function lamMoiTatCa(){
   var ok = await kiemTraDangNhap();
   if(!ok) return;
   document.getElementById('toi-ten').textContent = NGUOI.ten;
+  document.getElementById('ten-chao').textContent = NGUOI.ten;
   document.getElementById('toi-msnv').textContent = NGUOI.msnv ? 'MSNV: ' + NGUOI.msnv : '';
   document.getElementById('toi-chu-cai').textContent = (String(NGUOI.ten).trim().split(/\s+/).pop() || '?').charAt(0).toUpperCase();
   var dau = (location.hash || '').replace('#', '');
