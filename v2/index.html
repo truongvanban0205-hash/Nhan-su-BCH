@@ -427,7 +427,8 @@ function chuNgay(k, dai){
 }
 function so(v){ if(typeof v === 'number' && isFinite(v)) return v; if(typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v))) return Number(v); return 0; }
 function dinhDangSo(n){ return (n || 0).toLocaleString('vi-VN'); }
-function rpc(ten, ts){ return sc.rpc(ten, ts || {}); }
+// sc.rpc() trả về đối tượng chỉ có then (không có catch) → bọc thành Promise thật để .catch() dùng được
+function rpc(ten, ts){ return Promise.resolve(sc.rpc(ten, ts || {})); }
 function rung(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms || 10); }catch(e){} }
 
 var tbHen = null;
