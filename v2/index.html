@@ -7,14 +7,19 @@
 <meta name="theme-color" content="#14161c" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="../icon.png">
-<link rel="apple-touch-icon" href="../icon.png">
+<!-- Mọi đường dẫn tính từ thư mục gốc của app (để dùng lại chat-nut.js, chat.html, ban-tin.html… y như app hiện tại) -->
+<base href="../">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <title>Báo cáo BCH · Bản mới</title>
 <!--
-  BẢN MỚI (v2) — CHẠY SONG SONG, KHÔNG THAY APP CŨ.
-  - Dùng chung đăng nhập và dữ liệu với app hiện tại (../index.html).
-  - Đợt 1 chỉ ĐỌC dữ liệu: không ghi, không sửa, không xoá gì trong cơ sở dữ liệu.
-    Nhập/sửa báo cáo vẫn làm ở app hiện tại cho tới khi từng màn của bản mới được duyệt.
+  GIAO DIỆN MỚI (v2) — vỏ mới cho điện thoại, Sáng/Tối, thanh điều hướng dưới.
+  - Dùng chung đăng nhập, đơn vị và dữ liệu với app hiện tại (app.html qua index.html).
+  - Trang chủ, Báo cáo xem nhanh, Tôi: viết mới, CHỈ ĐỌC dữ liệu.
+  - Mọi việc NHẬP / SỬA / XUẤT / QUẢN LÝ chạy đúng mã của app hiện tại ("bộ máy"): app hiện tại được
+    mở ngầm trong một khung cùng tên miền rồi gọi thẳng màn hình cần dùng (goModule, exportFullReport…),
+    nên quy tắc lưu, khoá giờ, lý do biến động, bộ phận, mật khẩu vận hành… giữ y nguyên.
+  - Tin nhắn & cuộc gọi: dùng lại chat-nut.js / chat.html như trang chủ cũ. Bản tin: ban-tin.html.
   - Không đăng ký service worker riêng (dùng chung sw.js gốc), để không ảnh hưởng thông báo.
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -220,6 +225,30 @@ table.bang tr.tong td{font-weight:800;border-bottom:0}
   background:var(--chu);color:var(--nen);padding:12px 18px;border-radius:12px;font-size:.88em;font-weight:600;z-index:60;transition:all .2s;pointer-events:none;max-width:90vw}
 .thong-bao.hien{opacity:1;transform:translate(-50%,0)}
 
+/* Khung chạy chức năng của app hiện tại (nhập/sửa/xuất) */
+.khung-may{position:fixed;inset:0;z-index:40;background:var(--nen);display:flex;flex-direction:column}
+.thanh-may{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:var(--be-mat);border-bottom:1px solid var(--vien)}
+.thanh-may button{border:0;background:var(--chinh-nhat);color:var(--chinh);font-weight:800;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.thanh-may b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khung-may .than-may{flex:1;position:relative}
+.khung-may iframe,.khung-trang iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.cho-may{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--chu-phu);background:var(--nen);z-index:1}
+.vong{width:36px;height:36px;border-radius:50%;border:3px solid var(--vien);border-top-color:var(--chinh);animation:quay .8s linear infinite;margin:0 auto 12px}
+@keyframes quay{to{transform:rotate(360deg)}}
+/* Bản tin nằm trong khung, vẫn giữ thanh điều hướng dưới */
+.khung-trang{position:fixed;left:0;right:0;top:0;padding-top:env(safe-area-inset-top);bottom:calc(var(--cao-nav) + env(safe-area-inset-bottom));z-index:15;background:var(--nen)}
+body.dang-ban-tin .thanh-tren{display:none}
+.khung-trang iframe{top:env(safe-area-inset-top);height:auto;bottom:0}
+/* Bong bóng chat cũ: ẩn, đã có nút Tin nhắn ở thanh dưới */
+#cn-nut{display:none!important}
+nav.duoi .so-chua-doc{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:#e53935;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px}
+nav.duoi button{position:relative}
+.ds-viec .lua-chon{margin-bottom:0;border-radius:0;border-width:0 0 1px;background:transparent}
+.ds-viec .lua-chon:last-child{border-bottom:0}
+.ds-viec .lua-chon small{display:block;font-weight:500;color:var(--chu-phu);font-size:.8em}
+.ds-viec .lua-chon .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.ds-viec .lua-chon .giua{flex:1}
+
 /* Kéo để làm mới */
 .keo-lam-moi{height:0;overflow:hidden;display:grid;place-items:center;color:var(--chu-phu);font-size:.85em;transition:height .15s}
 </style>
@@ -264,13 +293,13 @@ table.bang tr.tong td{font-weight:800;border-bottom:0}
     <div class="tieu-de-muc">Lối tắt</div>
     <div class="the" style="padding:8px">
       <div class="loi-tat">
-        <a href="../index.html"><span class="icon" style="background:var(--chinh-nhat)">📋</span>Nhập Nhân sự</a>
-        <a href="../index.html"><span class="icon" style="background:var(--xanh-nhat)">🚜</span>Nhập MMTB</a>
-        <a href="../chat.html"><span class="icon" style="background:var(--tim-nhat)">💬</span>Tin nhắn</a>
-        <a href="../ban-tin.html"><span class="icon" style="background:var(--vang-nhat)">📰</span>Bản tin</a>
+        <a href="#" onclick="moMay('ns');return false;"><span class="icon" style="background:var(--chinh-nhat)">📋</span>Nhập Nhân sự</a>
+        <a href="#" onclick="moMay('mmtb');return false;"><span class="icon" style="background:var(--xanh-nhat)">🚜</span>Nhập MMTB</a>
+        <a href="#" onclick="moTinNhan();return false;"><span class="icon" style="background:var(--tim-nhat)">💬</span>Tin nhắn</a>
+        <a href="#" onclick="moMan('ban-tin');return false;"><span class="icon" style="background:var(--vang-nhat)">📰</span>Bản tin</a>
       </div>
     </div>
-    <div class="ghi-chu-doc">Đây là <b>bản mới đang chạy thử</b>. Nhập và sửa báo cáo vẫn làm ở app hiện tại; bản mới chỉ xem, không thay đổi dữ liệu.</div>
+    <div class="ghi-chu-doc">💡 Nhập, sửa, xuất báo cáo vẫn chạy đúng như trước, chỉ đổi giao diện bên ngoài. Cần giao diện cũ: mục <b>Tôi › Giao diện cũ</b>.</div>
   </section>
 
   <!-- ============ BÁO CÁO ============ -->
@@ -287,10 +316,22 @@ table.bang tr.tong td{font-weight:800;border-bottom:0}
     <div id="bc-tom-tat" style="margin-top:14px"></div>
     <div class="tieu-de-muc" id="bc-tieu-de-ds">Theo dự án</div>
     <div id="bc-ds"></div>
-    <div style="margin-top:16px">
-      <a class="nut phu" href="../index.html">✏️ Nhập / sửa ở app hiện tại</a>
+
+    <div class="tieu-de-muc">Nhập & quản lý</div>
+    <div class="the ds-viec" style="padding:0 6px">
+      <button type="button" class="lua-chon" onclick="moMay('ns')"><span class="ic" style="background:var(--chinh-nhat)">📋</span><span class="giua">Báo cáo Nhân sự<small>Nhập, sửa, ghi chú, định biên, lịch sử</small></span>›</button>
+      <button type="button" class="lua-chon" onclick="moMay('mmtb')"><span class="ic" style="background:var(--xanh-nhat)">🚜</span><span class="giua">Báo cáo MMTB<small>Nhập, sửa, hư hỏng, định biên máy</small></span>›</button>
+    </div>
+    <div class="tieu-de-muc">Xuất báo cáo</div>
+    <div class="the ds-viec" style="padding:0 6px">
+      <button type="button" class="lua-chon" onclick="moMay('xuat-day-du')"><span class="ic" style="background:var(--be-mat-2)">📄</span><span class="giua">Báo cáo đơn vị đầy đủ<small>Ảnh / PDF / Excel</small></span>›</button>
+      <button type="button" class="lua-chon" onclick="moMay('xuat-gon')"><span class="ic" style="background:var(--be-mat-2)">📋</span><span class="giua">Báo cáo gọn<small>Ảnh / PDF / Excel</small></span>›</button>
+      <button type="button" class="lua-chon" onclick="moMay('xuat-khoi')"><span class="ic" style="background:var(--be-mat-2)">📊</span><span class="giua">Tổng hợp khối<small>Ảnh / PDF / Excel</small></span>›</button>
     </div>
   </section>
+
+  <!-- ============ BẢN TIN (trang ban-tin.html trong khung) ============ -->
+  <section class="man" id="man-ban-tin"></section>
 
   <!-- ============ TÔI ============ -->
   <section class="man" id="man-toi">
@@ -326,25 +367,34 @@ table.bang tr.tong td{font-weight:800;border-bottom:0}
       <div class="dong-cai-dat" onclick="moChonDonVi()" style="cursor:pointer">
         <div class="nhan-trai">Đơn vị đang làm việc<small id="toi-dv">…</small></div><span>›</span>
       </div>
-      <a class="dong-cai-dat" href="../quan-ly-tai-khoan.html" style="text-decoration:none;color:inherit">
+      <div class="dong-cai-dat" onclick="moMay('danh-ba')" style="cursor:pointer">
+        <div class="nhan-trai">Danh bạ<small>Liên hệ nội bộ</small></div><span>›</span>
+      </div>
+      <a class="dong-cai-dat" href="quan-ly-tai-khoan.html" style="text-decoration:none;color:inherit">
         <div class="nhan-trai">Quản lý tài khoản<small>Đổi PIN, thông tin cá nhân</small></div><span>›</span>
       </a>
-      <a class="dong-cai-dat" href="../index.html" style="text-decoration:none;color:inherit">
-        <div class="nhan-trai">Mở app hiện tại<small>Đầy đủ chức năng nhập, sửa, xuất báo cáo</small></div><span>›</span>
+      <a class="dong-cai-dat" href="index.html?cu=1" style="text-decoration:none;color:inherit">
+        <div class="nhan-trai">Giao diện cũ<small>Mở app theo giao diện trước đây</small></div><span>›</span>
       </a>
     </div>
     <div style="margin-top:16px"><button class="nut phu" type="button" onclick="dangXuat()" style="color:var(--do)">Đăng xuất</button></div>
-    <div style="text-align:center;color:var(--chu-mo);font-size:.75em;margin-top:16px">Bản mới v2 · đợt 1 (chạy thử, chỉ xem)</div>
+    <div style="text-align:center;color:var(--chu-mo);font-size:.75em;margin-top:16px">Giao diện mới v2</div>
   </section>
 </main>
 
 <nav class="duoi" id="nav-duoi">
   <button type="button" class="chon" data-man="trang-chu"><span class="ic">🏠</span>Trang chủ</button>
   <button type="button" data-man="bao-cao"><span class="ic">📊</span>Báo cáo</button>
-  <button type="button" data-lien-ket="../chat.html"><span class="ic">💬</span>Tin nhắn</button>
-  <button type="button" data-lien-ket="../ban-tin.html"><span class="ic">📰</span>Bản tin</button>
+  <button type="button" data-chat="1"><span class="ic">💬</span>Tin nhắn<span class="so-chua-doc an" id="nav-chua-doc"></span></button>
+  <button type="button" data-man="ban-tin"><span class="ic">📰</span>Bản tin</button>
   <button type="button" data-man="toi"><span class="ic">👤</span>Tôi</button>
 </nav>
+
+<div class="khung-may an" id="khung-may">
+  <div class="thanh-may"><button type="button" onclick="dongMay()">✕ Đóng</button><b id="tieu-de-may"></b></div>
+  <div class="than-may" id="than-may"><div class="cho-may" id="cho-may"><div><div class="vong"></div>Đang mở…</div></div></div>
+</div>
+<div class="khung-trang an" id="khung-ban-tin"></div>
 
 <div class="man-che" id="man-che" onclick="dongNganKeo()"></div>
 <div class="ngan-keo" id="ngan-keo" role="dialog" aria-modal="true"><div class="tay-cam"></div><div id="ngan-keo-nd"></div></div>
@@ -358,7 +408,7 @@ table.bang tr.tong td{font-weight:800;border-bottom:0}
 var SURL = 'https://jqwjzvucwvlwbcgxhath.supabase.co';
 var SKEY = 'sb_publishable_hI0g6zHtG2aWOkmMCm8d5g_t1wspsgv';
 var LS_DANG_NHAP = 'bch_nv_login_v2';
-var TRANG_DANG_NHAP = '../quan-ly-tai-khoan.html';
+var TRANG_DANG_NHAP = 'quan-ly-tai-khoan.html';
 
 function docJson(k, md){ try{ var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? md : v; }catch(e){ return md; } }
 var phien = docJson(LS_DANG_NHAP, {}) || {};
@@ -399,7 +449,7 @@ function dongNganKeo(){
 }
 
 /* ========================= ĐIỀU HƯỚNG ========================= */
-var TIEU_DE = { 'trang-chu':'Trang chủ', 'bao-cao':'Báo cáo', 'toi':'Tôi' };
+var TIEU_DE = { 'trang-chu':'Trang chủ', 'bao-cao':'Báo cáo', 'ban-tin':'Bản tin', 'toi':'Tôi' };
 var manHienTai = 'trang-chu';
 function moMan(ten){
   manHienTai = ten;
@@ -408,11 +458,12 @@ function moMan(ten){
   document.getElementById('tieu-de').textContent = TIEU_DE[ten] || '';
   window.scrollTo(0, 0);
   if(ten === 'bao-cao') taiBaoCao();
-  try{ history.replaceState(null, '', '#' + ten); }catch(e){}
+  moBanTin(ten === 'ban-tin');
+  try{ history.replaceState(null, '', location.pathname + '#' + ten); }catch(e){}
 }
 document.getElementById('nav-duoi').addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return;
-  if(b.getAttribute('data-lien-ket')){ location.href = b.getAttribute('data-lien-ket'); return; }
+  if(b.getAttribute('data-chat')){ moTinNhan(); return; }
   moMan(b.getAttribute('data-man'));
 });
 
@@ -427,7 +478,8 @@ function apCoChu(v){
   try{ localStorage.setItem('v2_co_chu', v); }catch(e){}
   document.querySelectorAll('#chon-co-chu button').forEach(function(b){ b.classList.toggle('chon', b.getAttribute('data-v') === v); });
 }
-document.getElementById('chon-giao-dien').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b){ apGiaoDien(b.getAttribute('data-v')); rung(); } });
+document.getElementById('chon-giao-dien').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b){ apGiaoDien(b.getAttribute('data-v')); apGiaoDienChoMay(); rung(); } });
+try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){ apGiaoDienChoMay(); }); }catch(e){}
 document.getElementById('chon-co-chu').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b){ apCoChu(b.getAttribute('data-v')); rung(); } });
 apGiaoDien(document.documentElement.getAttribute('data-theme') || 'auto');
 apCoChu(document.documentElement.getAttribute('data-co-chu') || 'thuong');
@@ -497,7 +549,7 @@ function moChonDonVi(){
   });
   moNganKeo(h);
   document.querySelectorAll('#ngan-keo-nd .lua-chon').forEach(function(b){
-    b.onclick = function(){ datDonVi(DS_DON_VI[+b.getAttribute('data-i')]); dongNganKeo(); boNhoCauHinh = {}; lamMoiTatCa(); };
+    b.onclick = function(){ datDonVi(DS_DON_VI[+b.getAttribute('data-i')]); dongNganKeo(); boNhoCauHinh = {}; huyMay(); lamMoiTatCa(); setTimeout(taiMay, 1500); };
   });
 }
 
@@ -836,6 +888,163 @@ function moChiTietMmtb(p, kq, cfg){
   });
 })();
 
+/* =========================================================================
+   "BỘ MÁY": chạy đúng mã của app hiện tại cho mọi việc nhập / sửa / xuất / quản lý.
+   App hiện tại (index.html → app.html) được mở ngầm trong một khung cùng tên miền;
+   bản mới gọi thẳng màn hình cần dùng. Khi người dùng bấm "Quay lại" trong màn đó
+   (app cũ gọi showScreen('home')), khung tự đóng và trở về giao diện mới.
+   ========================================================================= */
+var mayKhung = null, mayHua = null, mayDvId = null;
+var VIEC_MAY = {
+  'ns':          { ten:'Báo cáo Nhân sự',       chay:function(w){ w.goModule('ns'); } },
+  'mmtb':        { ten:'Báo cáo MMTB',          chay:function(w){ w.goModule('mmtb'); } },
+  'xuat-day-du': { ten:'Xuất báo cáo đầy đủ',   chay:function(w){ w.exportFullReport(); } },
+  'xuat-gon':    { ten:'Xuất báo cáo gọn',      chay:function(w){ w.kgXuatGon(); } },
+  'xuat-khoi':   { ten:'Xuất tổng hợp khối',    chay:function(w){ w.exportTongHop4DonVi(); } },
+  'danh-ba':     { ten:'Danh bạ',               chay:function(w){ w.openDanhBa(); } }
+};
+
+function cssToiChoMay(){
+  // App cũ chưa có chế độ tối: đảo màu cả trang rồi đảo lại ảnh/biểu đồ. Ảnh xuất ra (html2canvas) vẫn nền sáng.
+  return dangToi()
+    ? 'html{filter:invert(.92) hue-rotate(180deg);background:#fff}img,video,canvas,picture,[style*="background-image"]{filter:invert(1) hue-rotate(180deg)}'
+    : '';
+}
+function dangToi(){
+  var t = document.documentElement.getAttribute('data-theme');
+  return t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function apGiaoDienChoMay(){
+  try{
+    var w = mayKhung && mayKhung.contentWindow; if(!w || !w.document) return;
+    var st = w.document.getElementById('v2-giao-dien');
+    if(!st){ st = w.document.createElement('style'); st.id = 'v2-giao-dien'; (w.document.head || w.document.documentElement).appendChild(st); }
+    st.textContent = '#cn-nut,#cn-khung{display:none!important}' + cssToiChoMay();
+  }catch(e){}
+}
+
+function huyMay(){
+  if(mayKhung){ try{ mayKhung.remove(); }catch(e){} }
+  mayKhung = null; mayHua = null; mayDvId = null;
+}
+
+function taiMay(){
+  if(mayHua && mayDvId === (DON_VI && DON_VI.id)) return mayHua;
+  huyMay();
+  mayDvId = DON_VI && DON_VI.id;
+  try{ sessionStorage.setItem('bch_in_unit', '1'); }catch(e){} // app cũ vào thẳng đơn vị đang chọn, không hiện màn chọn đơn vị
+  var f = document.createElement('iframe');
+  f.title = 'Chức năng báo cáo';
+  f.src = 'index.html?cu=1&nhung=1';
+  document.getElementById('than-may').appendChild(f);
+  mayKhung = f;
+  mayHua = new Promise(function(xong, loi){
+    var batDauLuc = Date.now();
+    // Chặn bong bóng chat thứ hai bên trong khung (bản mới đã có Tin nhắn riêng, tránh đổ chuông 2 lần)
+    (function chanChat(){
+      if(mayKhung !== f) return;
+      try{ f.contentWindow.__chatNut = true; }catch(e){}
+      if(Date.now() - batDauLuc < 20000) setTimeout(chanChat, 15);
+    })();
+    f.addEventListener('load', function(){
+      // App cũ tự chuyển trang (về đăng nhập, sang Bản tin, Tin nhắn…) → xử lý ở giao diện mới
+      try{
+        var duong = f.contentWindow.location.pathname || '';
+        if(/quan-ly-tai-khoan\.html$/.test(duong)){ location.href = 'quan-ly-tai-khoan.html'; return; }
+        if(/ban-tin\.html$/.test(duong)){ dongMay(); huyMay(); moMan('ban-tin'); return; }
+        if(/chat\.html$/.test(duong)){ dongMay(); huyMay(); moTinNhan(); return; }
+      }catch(e){}
+    });
+    (function cho(){
+      if(mayKhung !== f) return;
+      var w = null; try{ w = f.contentWindow; }catch(e){}
+      var san = w && typeof w.goModule === 'function' && typeof w.showScreen === 'function' && w.BCH_USER && w.document.getElementById('screen-ns');
+      if(san){
+        // Bấm "Quay lại" về trang chủ của app cũ → đóng khung, về giao diện mới
+        if(!w.__v2Boc){
+          w.__v2Boc = true;
+          var goc = w.showScreen;
+          w.showScreen = function(ten){ var kq = goc.apply(this, arguments); if(ten === 'home' && mayDangMo) dongMay(); return kq; };
+          var gocBanTin = w.goModuleBanTin;
+          if(typeof gocBanTin === 'function') w.goModuleBanTin = function(){ dongMay(); moMan('ban-tin'); };
+        }
+        apGiaoDienChoMay();
+        xong(w); return;
+      }
+      if(Date.now() - batDauLuc > 30000){ loi(new Error('het_gio')); return; }
+      setTimeout(cho, 120);
+    })();
+  });
+  mayHua.catch(function(){ huyMay(); });
+  return mayHua;
+}
+
+var mayDangMo = false;
+async function moMay(viec){
+  var v = VIEC_MAY[viec]; if(!v) return;
+  dongNganKeo();
+  document.getElementById('tieu-de-may').textContent = v.ten;
+  document.getElementById('cho-may').classList.remove('an');
+  document.getElementById('khung-may').classList.remove('an');
+  document.body.style.overflow = 'hidden';
+  mayDangMo = true;
+  try{
+    var w = await taiMay();
+    if(!mayDangMo) return;
+    apGiaoDienChoMay();
+    v.chay(w);
+    document.getElementById('cho-may').classList.add('an');
+  }catch(e){
+    document.getElementById('cho-may').innerHTML = '<div>📶<br>Chưa mở được. Kiểm tra mạng rồi thử lại.<br><br><button class="nut chinh" type="button" onclick="moMay(\'' + viec + '\')" style="width:auto;padding:0 20px">Thử lại</button></div>';
+  }
+}
+function dongMay(){
+  if(!mayDangMo) return;
+  mayDangMo = false;
+  document.getElementById('khung-may').classList.add('an');
+  document.getElementById('cho-may').innerHTML = '<div><div class="vong"></div>Đang mở…</div>';
+  document.body.style.overflow = '';
+  // Đưa app cũ về trang chủ của nó (không hiện ra) để lần sau mở màn khác cho sạch
+  try{ var w = mayKhung && mayKhung.contentWindow; if(w && w.document.querySelector('.app-screen.active:not(#screen-home)')) w.showScreen('home'); }catch(e){}
+  boNhoCauHinh = {}; lamMoiTatCa(); // số liệu có thể vừa được sửa
+}
+
+/* ========================= BẢN TIN ========================= */
+function moBanTin(mo){
+  var k = document.getElementById('khung-ban-tin');
+  document.body.classList.toggle('dang-ban-tin', !!mo);
+  if(!mo){ k.classList.add('an'); return; }
+  k.classList.remove('an');
+  if(!k.querySelector('iframe')){
+    var f = document.createElement('iframe'); f.title = 'Bản tin'; f.src = 'ban-tin.html';
+    f.addEventListener('load', function(){
+      // Nút "Trang chủ" của Bản tin trỏ về index.html → trở về Trang chủ giao diện mới
+      try{ if(!/ban-tin\.html$/.test(f.contentWindow.location.pathname)){ f.remove(); moMan('trang-chu'); } }catch(e){}
+    });
+    k.appendChild(f);
+  }
+}
+
+/* ========================= TIN NHẮN (dùng lại chat-nut.js) ========================= */
+function moTinNhan(){
+  var nut = document.getElementById('cn-nut');
+  if(nut){
+    // Bong bóng đã ẩn: giả một lần chạm (không kéo) để chat-nut.js mở khung chat như khi bấm bong bóng
+    nut.setPointerCapture = function(){};
+    nut.dispatchEvent(new PointerEvent('pointerdown', { bubbles:true, clientX:0, clientY:0 }));
+    nut.dispatchEvent(new PointerEvent('pointerup', { bubbles:true, clientX:0, clientY:0 }));
+    return;
+  }
+  location.href = 'chat.html';
+}
+function theoDoiChuaDoc(){
+  var so = document.getElementById('cn-so'), nav = document.getElementById('nav-chua-doc');
+  if(!so){ setTimeout(theoDoiChuaDoc, 500); return; }
+  function ve(){ var hien = so.style.display !== 'none' && so.textContent.trim(); nav.textContent = so.textContent; nav.classList.toggle('an', !hien); }
+  new MutationObserver(ve).observe(so, { attributes:true, childList:true, characterData:true, subtree:true });
+  ve();
+}
+
 /* ========================= KHỞI ĐỘNG ========================= */
 async function lamMoiTatCa(){
   var vc = [taiTrangChu()];
@@ -851,7 +1060,11 @@ async function lamMoiTatCa(){
   document.getElementById('toi-chu-cai').textContent = (String(NGUOI.ten).trim().split(/\s+/).pop() || '?').charAt(0).toUpperCase();
   var dau = (location.hash || '').replace('#', '');
   if(TIEU_DE[dau] && dau !== 'trang-chu') moMan(dau);
+  // Tin nhắn + cuộc gọi đến: dùng lại đúng chat-nut.js của app hiện tại
+  var cs = document.createElement('script'); cs.src = 'chat-nut.js?v=1'; cs.onload = theoDoiChuaDoc; document.body.appendChild(cs);
   await taiTrangChu();
+  // Mở sẵn "bộ máy" ngầm để bấm Nhập Nhân sự/MMTB là vào ngay
+  setTimeout(function(){ taiMay().catch(function(){}); }, 1200);
 })();
 </script>
 </body>
