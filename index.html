@@ -8,6 +8,9 @@
 <body>
   <p>Đang tải ứng dụng…</p>
   <script>
+    // Mặc định mở giao diện mới (v2). Giao diện cũ: index.html?cu=1 (v2 cũng tự mở trang này bên trong để chạy các màn nhập liệu).
+    if (window.top === window.self && !/[?&]cu=1(&|$)/.test(location.search)) { location.replace('v2/' + location.hash); }
+    else
     (async function () {
       var source = 'https://cdn.jsdelivr.net/gh/truongvanban0205-hash/Nhan-su-BCH@8c4240414fe776e0f71d23ee9c8fbe166861dc64/app.html';
       try {
